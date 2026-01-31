@@ -1,0 +1,47 @@
+{
+  "name": "trick-tac-toe",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Multiplayer Tic Tac Toe game with React, Convex, and Vite",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "convex": "^1.19.0",
+    "i18next": "^23.15.1",
+    "i18next-browser-languagedetector": "^8.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^14.1.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.13",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "husky": "^9.1.7",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.1"
+  },
+  "keywords": [
+    "react",
+    "convex",
+    "vite",
+    "tic-tac-toe",
+    "multiplayer"
+  ],
+  "author": "",
+  "license": "MIT",
+  "packageManager": "pnpm@10.26.2"
+}

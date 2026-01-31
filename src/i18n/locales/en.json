@@ -1,0 +1,96 @@
+{
+  "app": {
+    "title": "Tic Tac Toe",
+    "enterName": "Enter your name",
+    "startPlaying": "Start Playing"
+  },
+  "lobby": {
+    "welcome": "Welcome, {{name}}!",
+    "createGame": "Create New Game",
+    "creating": "Creating...",
+    "availableGames": "Available Games",
+    "loadingGames": "Loading games...",
+    "noGames": "No games available. Create a new one!",
+    "playerX": "Player X",
+    "status": "Status",
+    "joinGame": "Join Game",
+    "gameType": "Game Type",
+    "classic": "Classic",
+    "coverup": "Cover Up",
+    "misere": "Misère",
+    "notakto": "Notakto",
+    "ultimate": "Ultimate",
+    "sos": "SOS",
+    "treblecross": "Treblecross"
+  },
+  "game": {
+    "title": "Tic Tac Toe",
+    "backToLobby": "Back to Lobby",
+    "playerX": "Player X",
+    "playerO": "Player O",
+    "vs": "VS",
+    "waiting": "Waiting...",
+    "waitingForPlayer": "Waiting for another player to join...",
+    "gameWaiting": "This game is waiting for a player",
+    "yourTurn": "Your turn ({{symbol}})",
+    "waitingForOpponent": "Waiting for opponent's move...",
+    "watching": "Watching: {{symbol}}'s turn",
+    "youWon": "You won! 🎉",
+    "youLost": "You lost 😢",
+    "tie": "It's a tie!",
+    "loading": "Loading game...",
+    "gameNotFound": "Game not found",
+    "opponentLeft": "Opponent Left",
+    "opponentLeftMessage": "{{name}} has left the game. You can return to the lobby to start a new game.",
+    "opponent": "Your opponent",
+    "ok": "OK",
+    "close": "Close"
+  },
+  "board": {
+    "cell": "Cell {{position}}",
+    "empty": "Empty",
+    "marked": "Marked with {{symbol}}",
+    "winning": "Winning cell"
+  },
+  "errors": {
+    "createGameFailed": "Failed to create game. Please try again.",
+    "joinGameFailed": "Failed to join game. It may have already started.",
+    "moveFailed": "Failed to make move",
+    "invalidInput": "Invalid input. Please check your values and try again.",
+    "gameNotFound": "Game not found",
+    "gameNotAvailable": "Game is not available to join",
+    "alreadyInGame": "You are already in this game as Player X",
+    "gameFull": "This game already has two players",
+    "notYourTurn": "Not your turn",
+    "positionTaken": "Position already taken",
+    "invalidPosition": "Invalid position",
+    "notInGame": "You are not a player in this game",
+    "gameNotPlaying": "Game is not in playing state"
+  },
+  "coverup": {
+    "selectPiece": "Select a piece",
+    "selectPieceFirst": "Please select a piece first",
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large",
+    "available": "available",
+    "count": "{{count}}",
+    "placePiece": "Place {{size}} piece",
+    "blue": "Blue",
+    "orange": "Orange"
+  },
+  "sos": {
+    "selectSymbol": "Select a symbol",
+    "selectSymbolFirst": "Please select a symbol first",
+    "symbolS": "S",
+    "symbolO": "O",
+    "selected": "Selected"
+  },
+  "a11y": {
+    "skipToContent": "Skip to main content",
+    "languageSwitcher": "Language switcher",
+    "selectLanguage": "Select language",
+    "currentLanguage": "Current language: {{lang}}",
+    "close": "Close modal"
+  }
+}

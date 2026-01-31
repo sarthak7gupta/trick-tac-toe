@@ -1,0 +1,96 @@
+{
+  "app": {
+    "title": "Tres en Raya",
+    "enterName": "Ingresa tu nombre",
+    "startPlaying": "Comenzar a Jugar"
+  },
+  "lobby": {
+    "welcome": "¡Bienvenido, {{name}}!",
+    "createGame": "Crear Nuevo Juego",
+    "creating": "Creando...",
+    "availableGames": "Juegos Disponibles",
+    "loadingGames": "Cargando juegos...",
+    "noGames": "No hay juegos disponibles. ¡Crea uno nuevo!",
+    "playerX": "Jugador X",
+    "status": "Estado",
+    "joinGame": "Unirse al Juego",
+    "gameType": "Tipo de Juego",
+    "classic": "Clásico",
+    "coverup": "Cubrir",
+    "misere": "Misère",
+    "notakto": "Notakto",
+    "ultimate": "Ultimate",
+    "sos": "SOS",
+    "treblecross": "Treblecross"
+  },
+  "game": {
+    "title": "Tres en Raya",
+    "backToLobby": "Volver al Lobby",
+    "playerX": "Jugador X",
+    "playerO": "Jugador O",
+    "vs": "VS",
+    "waiting": "Esperando...",
+    "waitingForPlayer": "Esperando a que otro jugador se una...",
+    "gameWaiting": "Este juego está esperando un jugador",
+    "yourTurn": "Tu turno ({{symbol}})",
+    "waitingForOpponent": "Esperando el movimiento del oponente...",
+    "watching": "Observando: turno de {{symbol}}",
+    "youWon": "¡Ganaste! 🎉",
+    "youLost": "Perdiste 😢",
+    "tie": "¡Es un empate!",
+    "loading": "Cargando juego...",
+    "gameNotFound": "Juego no encontrado",
+    "opponentLeft": "Oponente se fue",
+    "opponentLeftMessage": "{{name}} ha abandonado el juego. Puedes volver al lobby para comenzar un nuevo juego.",
+    "opponent": "Tu oponente",
+    "ok": "OK",
+    "close": "Cerrar"
+  },
+  "board": {
+    "cell": "Celda {{position}}",
+    "empty": "Vacía",
+    "marked": "Marcada con {{symbol}}",
+    "winning": "Celda ganadora"
+  },
+  "errors": {
+    "createGameFailed": "Error al crear el juego. Por favor, inténtalo de nuevo.",
+    "joinGameFailed": "Error al unirse al juego. Puede que ya haya comenzado.",
+    "moveFailed": "Error al hacer el movimiento",
+    "invalidInput": "Entrada inválida. Por favor verifica tus valores e inténtalo de nuevo.",
+    "gameNotFound": "Juego no encontrado",
+    "gameNotAvailable": "El juego no está disponible para unirse",
+    "alreadyInGame": "Ya estás en este juego como Jugador X",
+    "gameFull": "Este juego ya tiene dos jugadores",
+    "notYourTurn": "No es tu turno",
+    "positionTaken": "Posición ya ocupada",
+    "invalidPosition": "Posición inválida",
+    "notInGame": "No eres un jugador en este juego",
+    "gameNotPlaying": "El juego no está en estado de juego"
+  },
+  "coverup": {
+    "selectPiece": "Selecciona una pieza",
+    "selectPieceFirst": "Por favor selecciona una pieza primero",
+    "small": "Pequeña",
+    "medium": "Mediana",
+    "large": "Grande",
+    "available": "disponibles",
+    "count": "{{count}}",
+    "placePiece": "Colocar pieza {{size}}",
+    "blue": "Azul",
+    "orange": "Naranja"
+  },
+  "sos": {
+    "selectSymbol": "Selecciona un símbolo",
+    "selectSymbolFirst": "Por favor selecciona un símbolo primero",
+    "symbolS": "S",
+    "symbolO": "O",
+    "selected": "Seleccionado"
+  },
+  "a11y": {
+    "skipToContent": "Saltar al contenido principal",
+    "languageSwitcher": "Selector de idioma",
+    "selectLanguage": "Seleccionar idioma",
+    "currentLanguage": "Idioma actual: {{lang}}",
+    "close": "Cerrar modal"
+  }
+}
