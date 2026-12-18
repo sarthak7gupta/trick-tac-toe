@@ -17,9 +17,39 @@ export function describe(move: Move) {
     .join(" ");
 }
 
-export function encodeReplay({ mode, history }: State) {
+import type { EndReason, Result } from "./match";
+import { variant } from "./registry";
+export type ReplayState = State & { reason?: EndReason };
+export function withEnding(
+  board: State,
+  ending?: Result["ending"],
+): ReplayState {
+  if (!ending) return board;
+  if (
+    board.winner ||
+    !["X", "O"].includes(ending.winner) ||
+    !["timeout", "forfeit"].includes(ending.reason) ||
+    (ending.reason === "timeout" && ending.winner === board.turn)
+  )
+    throw new Error("Invalid replay ending");
+  return { ...board, reason: ending.reason, winner: ending.winner };
+}
+export function encodeReplay(state: ReplayState) {
+  const code = encodeMoves(state);
+  return state.reason ? `v3!${state.reason}!${state.winner}!${code}` : code;
+}
+function encodeMoves({ mode, history, seed }: State) {
+  if (variant(mode))
+    return [
+      `${mode}~${seed ?? 0}`,
+      ...history.map((m) =>
+        [m.position, m.second, m.digit, m.symbol, m.size]
+          .join(",")
+          .replace(/,+$/, ""),
+      ),
+    ].join(".");
   return [
-    mode,
+    mode === "gomoku" ? "gomoku15" : mode,
     ...history.map((m) =>
       [m.position, m.second ?? "", m.symbol ?? m.size ?? m.digit ?? ""]
         .join(",")
@@ -29,12 +59,29 @@ export function encodeReplay({ mode, history }: State) {
 }
 
 export function decodeReplay(value: string) {
-  if (value.length > 1024) return null;
+  if (value.length > 16384) return null;
   try {
-    const [mode, ...moves] = value.split(".");
-    if (!moves.length || moves.length > 81) return null;
-    let state = initial(mode as Mode);
+    const header = /^v3!(timeout|forfeit)!([XO])!/.exec(value);
+    const [id, ...moves] = value.slice(header?.[0].length ?? 0).split(".");
+    const [name, raw] = id.split("~");
+    const mode =
+      name === "gomoku" ? "gomoku9" : name === "gomoku15" ? "gomoku" : name;
+    const seed = Number(raw ?? 0);
+    if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)
+      return null;
+    if ((!header && !moves.length) || moves.length > 1024) return null;
+    let state = initial(mode as Mode, seed);
     for (const code of moves) {
+      if (variant(mode)) {
+        const [pos, second, digit, symbol, size] = code.split(",");
+        const move: Move = { position: Number(pos) };
+        if (second) move.second = Number(second);
+        if (digit) move.digit = Number(digit);
+        if (symbol) move.symbol = symbol as Move["symbol"];
+        if (size) move.size = size as Move["size"];
+        state = play(state, move);
+        continue;
+      }
       const [pos, other, piece] = code.split(",");
       const move: Move = { position: Number(pos) };
       if (other) move.second = Number(other);
@@ -45,7 +92,15 @@ export function decodeReplay(value: string) {
       }
       state = play(state, move);
     }
-    return encodeReplay(state) === value ? state : null;
+    const result = withEnding(
+      state,
+      header
+        ? { reason: header[1] as EndReason, winner: header[2] as "X" | "O" }
+        : undefined,
+    );
+    return encodeReplay(result) === value.replace(/^gomoku\./, "gomoku9.")
+      ? result
+      : null;
   } catch {
     return null;
   }
@@ -60,8 +115,8 @@ function unsafe(next: State, player: State["turn"]) {
 }
 
 // Report only provable one-turn tactics and only suggest legal alternatives.
-export function analyze({ mode, history }: State) {
-  let board = initial(mode);
+export function analyze({ mode, history, seed }: State) {
+  let board = initial(mode, seed);
   const notes = [];
   for (const [step, move] of history.entries()) {
     const before = board;

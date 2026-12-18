@@ -8,6 +8,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { ContinueGames } from "./ContinueGames";
 import { type Copy, copy, type Lang } from "./copy";
 import { bot, legal, type Player, play } from "./engine";
 import {
@@ -18,14 +19,17 @@ import {
   type Match,
   record,
   restart,
+  seriesOver,
 } from "./match";
-import { Room } from "./Online";
+import { RankedStatus, Room } from "./Online";
+import { Party } from "./Party.tsx";
 import Playfield from "./Playfield";
 import { decodeReplay } from "./review";
 import { Shelf } from "./Shelf";
 import { chime, unlock } from "./sound";
-import { read, useSaved } from "./store";
+import { read, retryStorage, useSaved, useStorageWarning } from "./store";
 import { Dialog, Profile, Replay, Share, Table } from "./Table";
+import { Workshop } from "./Workshop.tsx";
 import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
 import "./studio.css";
@@ -112,8 +116,34 @@ export default function Studio() {
     matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const [sound, audio] = useSaved("sound", true);
+  const [extra, openExtra] = useState<string>();
   const [room, setRoom] = useState(currentRoom);
   const [match, set] = useSaved<Match | null>("match", null);
+  const storageWarning = useStorageWarning();
+  const [paused, storePaused] = useSaved<{ version: 1; games: Match[] }>(
+    "paused",
+    { version: 1, games: [] },
+  );
+  const [replacement, requestReplace] = useState<Match>();
+  const sameSlot = (a: Match, b: Match) =>
+    a.state.mode === b.state.mode && a.kind === b.kind;
+  function discard(game: Match) {
+    storePaused({
+      version: 1,
+      games: paused.games.filter((item) => !sameSlot(item, game)),
+    });
+  }
+  function resume(game: Match) {
+    set(game);
+    discard(game);
+    requestReplace(undefined);
+    window.scrollTo(0, 0);
+  }
+  function start(game: Match) {
+    if (paused.games.some((item) => sameSlot(item, game))) requestReplace(game);
+    else set(game);
+  }
+  const seat = match?.kind === "ai" ? (match.humanSeat ?? "X") : "X";
   const [stats, save] = useSaved("stats", blank);
   const [panel, show] = useState<"stats" | "daily" | null>(
     location.hash === "#daily" ? "daily" : null,
@@ -148,6 +178,7 @@ export default function Studio() {
   useEffect(() => {
     const sync = () => {
       setRoom(currentRoom());
+      requestReplace(undefined);
       setShared(sharedReplay());
       show(location.hash === "#daily" ? "daily" : null);
     };
@@ -159,22 +190,52 @@ export default function Studio() {
       !match ||
       room ||
       match.kind !== "ai" ||
-      match.state.turn !== "O" ||
+      match.state.turn === seat ||
       match.state.winner
     )
       return;
-    const timer = setTimeout(
-      () => set(advance(match, bot(match.state, match.difficulty))),
-      420,
-    );
-    return () => clearTimeout(timer);
-  }, [match, room, set]);
+    const { state, difficulty } = match;
+    let worker: Worker | undefined;
+    const timer = window.setTimeout(() => {
+      const fallback = () => set(advance(match, bot(state, difficulty)));
+      try {
+        worker = new Worker(new URL("./bot.worker.ts", import.meta.url), {
+          type: "module",
+        });
+        worker.onmessage = ({ data }) => set(advance(match, data));
+        worker.onerror = fallback;
+        worker.postMessage({ state, difficulty });
+      } catch {
+        fallback();
+      }
+    }, 420);
+    return () => {
+      clearTimeout(timer);
+      worker?.terminate();
+    };
+  }, [match, room, seat, set]);
   function complete(m: Match, p: Player) {
     save(record(read("stats", blank), m, p, Date.now()));
   }
   function home() {
     if (room) location.hash = "";
-    else set(null);
+    else if (match) {
+      if (
+        (!match.state.winner && match.state.history.length > 0) ||
+        (match.bestOf === 3 &&
+          !seriesOver(match) &&
+          (match.round > 1 || match.state.winner))
+      ) {
+        storePaused({
+          version: 1,
+          games: [
+            match,
+            ...paused.games.filter((item) => !sameSlot(item, match)),
+          ],
+        });
+      }
+      set(null);
+    }
   }
   function activate() {
     if (sound) unlock();
@@ -256,6 +317,15 @@ export default function Studio() {
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
+        {storageWarning && (
+          <aside className="save-warning" role="alert">
+            {t("storageWarning")}
+            <button className="plain" onClick={retryStorage}>
+              {t("retry")}
+            </button>
+          </aside>
+        )}
+        <RankedStatus c={c} room={room} />
         {room ? (
           <Room
             key={room}
@@ -271,11 +341,14 @@ export default function Studio() {
             c={c}
             match={match}
             sound={sound}
-            seat="X"
+            seat={seat}
             complete={complete}
             names={
               match.kind === "ai"
-                ? { X: t("you"), O: t("ai") }
+                ? {
+                    X: t(seat === "X" ? "you" : "ai"),
+                    O: t(seat === "O" ? "you" : "ai"),
+                  }
                 : { X: `${t("player")} 1`, O: `${t("player")} 2` }
             }
             leave={home}
@@ -289,8 +362,50 @@ export default function Studio() {
               })
             }
           />
+        ) : extra ? (
+          ["custom", "infinite", "amoeba", "phantom", "sudden"].includes(
+            extra,
+          ) ? (
+            <Workshop c={c} game={extra} home={() => openExtra(undefined)} />
+          ) : (
+            <Party c={c} game={extra} home={() => openExtra(undefined)} />
+          )
         ) : (
-          <Shelf c={c} start={set} />
+          <>
+            <ContinueGames
+              c={c}
+              games={paused.games}
+              open={openExtra}
+              resume={resume}
+              discard={discard}
+            />
+            <Shelf open={openExtra} c={c} start={start} />
+            {replacement && (
+              <Dialog
+                c={c}
+                title={t("replaceGame")}
+                close={() => requestReplace(undefined)}
+              >
+                <p>
+                  {t(replacement.state.mode)} · {t(replacement.kind)}
+                </p>
+                <div className="row foot">
+                  <button
+                    className="plain"
+                    onClick={() => requestReplace(undefined)}
+                  >
+                    {t("cancel")}
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() => resume(replacement)}
+                  >
+                    {t("replace")}
+                  </button>
+                </div>
+              </Dialog>
+            )}
+          </>
         )}
       </main>
       {shared && (

@@ -1,23 +1,24 @@
-import {
-  ArrowRight,
-  BookOpen,
-  Bot,
-  ChevronLeft,
-  ChevronRight,
-  Globe,
-  Users,
-} from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowRight, BookOpen, Bot, Globe, Users } from "lucide-react";
+import { useRef, useState } from "react";
 import { Artwork, tint } from "./Artwork";
 import type { Copy } from "./copy";
-import { initial, type Mode, modes } from "./engine";
+import { fresh, type Mode, type Player } from "./engine";
+import { Library, remember } from "./Library";
 import { adapt, blank, type Difficulty, type Match } from "./match";
 import { Lobby } from "./Online";
 import { randomId, read, useSaved } from "./store";
 import { Tutorial } from "./Table";
 
 const types = { ai: Bot, local: Users, online: Globe };
-export function Shelf({ c, start }: { c: Copy; start: (m: Match) => void }) {
+export function Shelf({
+  c,
+  start,
+  open,
+}: {
+  open: (game: string) => void;
+  c: Copy;
+  start: (m: Match) => void;
+}) {
   const { t } = c;
   const [mode, select] = useSaved<Mode>("mode", "classic");
   const [kind, opponent] = useSaved<Match["kind"]>("kind", "ai");
@@ -25,30 +26,18 @@ export function Shelf({ c, start }: { c: Copy; start: (m: Match) => void }) {
     "level",
     "medium",
   );
+  const [humanSeat, chooseSeat] = useSaved<Player>("humanSeat", "X");
   const [best, series] = useSaved("best", false);
   const actual =
     difficulty === "adaptive" ? adapt(read("stats", blank), mode) : difficulty;
   const bestOf = best ? 3 : 1;
   const [how, show] = useState(false);
-  const track = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = track.current?.querySelector<HTMLButtonElement>(
-      '[aria-pressed="true"]',
-    );
-    if (
-      el &&
-      track.current &&
-      el.offsetLeft + el.offsetWidth > track.current.clientWidth
-    )
-      track.current.scrollLeft = el.offsetLeft;
-  }, []);
-  function slide(dir: number) {
-    const el = track.current!;
-    el.scrollBy({
-      left: dir * el.clientWidth * 0.83,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
+  const title = useRef<HTMLHeadingElement>(null);
+  function choose(next: Mode) {
+    select(next);
+    requestAnimationFrame(() => {
+      title.current?.focus({ preventScroll: true });
+      title.current?.closest(".settings")?.scrollIntoView({ block: "end" });
     });
   }
   return (
@@ -59,7 +48,9 @@ export function Shelf({ c, start }: { c: Copy; start: (m: Match) => void }) {
         </div>
         <div className="settings">
           <div className="row">
-            <h1>{t(mode)}</h1>
+            <h1 ref={title} tabIndex={-1}>
+              {t(mode)}
+            </h1>
             <button className="plain rules" onClick={() => show(true)}>
               <BookOpen />
               {t("how")}
@@ -105,6 +96,22 @@ export function Shelf({ c, start }: { c: Copy; start: (m: Match) => void }) {
               )}
             </fieldset>
           )}
+          {kind === "ai" && (
+            <fieldset>
+              <legend>{t("turnOrder")}</legend>
+              <div className="options turn-order">
+                {(["X", "O"] as const).map((seat) => (
+                  <button
+                    key={seat}
+                    aria-pressed={humanSeat === seat}
+                    onClick={() => chooseSeat(seat)}
+                  >
+                    {t(seat === "X" ? "goFirst" : "goSecond")}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <label className="switch">
             <input
               type="checkbox"
@@ -118,18 +125,20 @@ export function Shelf({ c, start }: { c: Copy; start: (m: Match) => void }) {
           ) : (
             <button
               className="primary full"
-              onClick={() =>
+              onClick={() => {
+                remember(mode);
                 start({
-                  state: initial(mode),
+                  state: fresh(mode),
                   kind,
+                  humanSeat: kind === "ai" ? humanSeat : undefined,
                   difficulty: actual,
                   adaptive: kind === "ai" && difficulty === "adaptive",
                   id: randomId(),
                   round: 1,
                   bestOf,
                   score: { X: 0, O: 0 },
-                })
-              }
+                });
+              }}
             >
               {t("start")}
               <ArrowRight />
@@ -137,47 +146,7 @@ export function Shelf({ c, start }: { c: Copy; start: (m: Match) => void }) {
           )}
         </div>
       </section>
-      <div className="row library">
-        <h2>
-          {t("games")} <span>{modes.length}</span>
-        </h2>
-        <div>
-          <button
-            className="icon"
-            aria-label={t("previous")}
-            onClick={() => slide(-1)}
-          >
-            <ChevronLeft />
-          </button>
-          <button
-            className="icon"
-            aria-label={t("forward")}
-            onClick={() => slide(1)}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-      </div>
-      <div className="track" ref={track}>
-        {modes.map((m) => (
-          <button
-            key={m}
-            aria-pressed={mode === m}
-            onClick={(e) => {
-              select(m);
-              e.currentTarget.scrollIntoView({
-                block: "nearest",
-                inline: "nearest",
-              });
-            }}
-          >
-            <span style={{ backgroundColor: tint(m) }}>
-              <Artwork mode={m} />
-            </span>
-            {t(m)}
-          </button>
-        ))}
-      </div>
+      <Library c={c} mode={mode} choose={choose} open={open} />
       {how && <Tutorial c={c} mode={mode} close={() => show(false)} />}
     </>
   );

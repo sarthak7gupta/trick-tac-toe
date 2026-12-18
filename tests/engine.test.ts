@@ -146,7 +146,7 @@ it("checks SOS in both diagonals and allows the middle O to finish", () => {
 it("counts exact winning windows without wrapping rows", () => {
   expect(sequence("four", 3, 0, 4, 10, 5, 11, 6).winner).toBeNull();
   expect(sequence("four", 4, 0, 8, 1, 12, 2, 16).line).toEqual([4, 8, 12, 16]);
-  expect(sequence("gomoku", 40, 0, 50, 1, 60, 2, 70, 3, 80).line).toEqual([
+  expect(sequence("gomoku9", 40, 0, 50, 1, 60, 2, 70, 3, 80).line).toEqual([
     40, 50, 60, 70, 80,
   ]);
 });

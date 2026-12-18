@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: "Trick Tac Toe",
         short_name: "Trick Tac Toe",
-        description: "Fifteen board games for one or two players.",
+        description: "Strategy, puzzles and party games for up to six players.",
         theme_color: "#faf6e9",
         background_color: "#faf6e9",
         display: "standalone",

@@ -6,8 +6,11 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { CubeView } from "./CubeView";
 import { legal, type Move, type Size, type State } from "./engine";
 import "./playfield.css";
+import { variant } from "./registry";
+import { VariantBoard } from "./VariantBoard";
 
 type Props = {
   state: State;
@@ -21,6 +24,7 @@ const copy = {
   en: {
     board: "Board",
     layer: "Layer",
+    jump: "Use Page Up or Page Down to switch layers.",
     number: "Choose a number",
     first: "Choose the first square",
     second: "Choose a second square. Select the first again to cancel.",
@@ -45,6 +49,7 @@ const copy = {
   es: {
     board: "Tablero",
     layer: "Capa",
+    jump: "Usa Re Pág o Av Pág para cambiar de capa.",
     number: "Elige un número",
     first: "Elige la primera casilla",
     second: "Elige otra casilla. Repite la primera para cancelar.",
@@ -69,6 +74,7 @@ const copy = {
   fr: {
     board: "Grille",
     layer: "Niveau",
+    jump: "Utilisez Page précédente ou Page suivante pour changer de niveau.",
     number: "Choisissez un nombre",
     first: "Choisissez la première case",
     second:
@@ -137,6 +143,15 @@ type Drag = {
 };
 
 export default function Playfield(props: Props) {
+  const game =
+    props.state.mode === "gomoku"
+      ? {
+          width: 15,
+          name: ["Gomoku", "Gomoku", "Gomoku"] as [string, string, string],
+        }
+      : variant(props.state.mode);
+  if (game)
+    return <VariantBoard key={props.state.mode} game={game} {...props} />;
   return <Board key={props.state.mode} {...props} />;
 }
 
@@ -151,7 +166,7 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
   const numerical = mode === "numerical";
   const quantum = mode === "quantum";
   const wild = mode === "wild";
-  const width = cube ? 9 : mode === "treblecross" ? 1 : Math.sqrt(board.length);
+  const width = cube ? 3 : mode === "treblecross" ? 1 : Math.sqrt(board.length);
   const locked = disabled || !!winner;
   const lastMove = history[history.length - 1];
   const guide = typeof hint === "number" ? { position: hint } : hint;
@@ -160,6 +175,7 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
       ? history[history.length - 6]?.position
       : undefined;
   const grid = useRef<HTMLDivElement>(null);
+  const [hovered, hover] = useState<number>();
   const [focus, setFocus] = useState(0);
   const [choice, setChoice] = useState<Size>();
   const [letterChoice, setSymbol] = useState<Move["symbol"]>();
@@ -220,10 +236,15 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
       setAnchor(undefined);
       return;
     }
-    const current = ultimate || cube ? transpose(pos) : pos;
+    const current = ultimate ? transpose(pos) : pos;
     const col = current % width;
     let next = current;
     switch (e.key) {
+      case "PageDown":
+      case "PageUp":
+        if (!cube) return;
+        next += e.key === "PageDown" ? 9 : -9;
+        break;
       case "ArrowLeft":
         if (col) next--;
         break;
@@ -248,7 +269,7 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
     e.preventDefault();
     grid.current
       ?.querySelector<HTMLButtonElement>(
-        `[data-pos="${ultimate || cube ? transpose(next) : next}"]`,
+        `[data-pos="${ultimate ? transpose(next) : next}"]`,
       )
       ?.focus();
   }
@@ -280,9 +301,9 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
   }
 
   function cell(pos: number) {
-    const visual = ultimate || cube ? transpose(pos) : pos;
-    const row = Math.floor(visual / width) + 1;
-    const col = (visual % (cube ? 3 : width)) + 1;
+    const visual = ultimate ? transpose(pos) : pos;
+    const row = Math.floor((cube ? pos % 9 : visual) / width) + 1;
+    const col = (visual % width) + 1;
     const item = board[pos];
     const piece = typeof item === "object" ? item : null;
     const value = typeof item === "string" ? item : piece?.player;
@@ -319,6 +340,23 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
         key={pos}
         className="pf-cell"
         data-pos={pos}
+        data-aligned={
+          (cube &&
+            !winner &&
+            hovered !== undefined &&
+            hovered !== pos &&
+            hovered % 9 === pos % 9) ||
+          undefined
+        }
+        onPointerEnter={
+          cube
+            ? (e) => {
+                if (e.pointerType !== "touch") hover(pos);
+              }
+            : undefined
+        }
+        onPointerLeave={cube ? () => hover(undefined) : undefined}
+        onBlur={cube ? () => hover(undefined) : undefined}
         data-hint={pos === suggested || undefined}
         aria-label={name}
         aria-disabled={!playable}
@@ -333,7 +371,10 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
           undefined
         }
         tabIndex={focus === pos ? 0 : -1}
-        onFocus={() => setFocus(pos)}
+        onFocus={(e) => {
+          setFocus(pos);
+          if (cube && e.currentTarget.matches(":focus-visible")) hover(pos);
+        }}
         onKeyDown={(e) => navigate(e, pos)}
         onClick={() => {
           if (!playable) return;
@@ -373,6 +414,60 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
     );
   }
 
+  const surface = (
+    <div
+      className="pf-board"
+      role="group"
+      aria-label={`${t.board}. ${t.keys}${cube ? ` ${t.jump}` : ""}`}
+      ref={grid}
+      style={{ "--pf-n": ultimate ? 3 : width } as CSSProperties}
+    >
+      {cube
+        ? [0, 1, 2].map((layer) => (
+            <div
+              key={layer}
+              className="pf-layer"
+              role="group"
+              aria-label={`${t.layer} ${layer + 1}`}
+            >
+              <span aria-hidden="true">
+                {t.layer} {layer + 1}
+              </span>
+              <div className="pf-mini">
+                {Array.from({ length: 9 }, (_, j) => cell(layer * 9 + j))}
+              </div>
+            </div>
+          ))
+        : ultimate
+          ? state.small.map((result, i) => {
+              const won = line.some((p) => Math.floor(p / 9) === i);
+              return (
+                <div
+                  key={i}
+                  className="pf-mini"
+                  role="group"
+                  aria-label={[
+                    `${t.board} ${i + 1}`,
+                    result === "tie" ? t.tie : result,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  data-active={state.next === i || undefined}
+                  data-closed={!!result || undefined}
+                  data-line={won || undefined}
+                >
+                  {Array.from({ length: 9 }, (_, j) => cell(i * 9 + j))}
+                  {result && (
+                    <span aria-hidden="true" className="pf-result">
+                      {result === "tie" ? "=" : <Mark value={result} />}
+                    </span>
+                  )}
+                </div>
+              );
+            })
+          : board.map((_, i) => cell(i))}
+    </div>
+  );
   return (
     <div
       className="pf-root"
@@ -458,58 +553,13 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
           </div>
         </fieldset>
       )}
-      <div
-        className="pf-board"
-        role="group"
-        aria-label={`${t.board}. ${t.keys}`}
-        ref={grid}
-        style={{ "--pf-n": ultimate || cube ? 3 : width } as CSSProperties}
-      >
-        {cube
-          ? [0, 1, 2].map((layer) => (
-              <div
-                key={layer}
-                className="pf-layer"
-                role="group"
-                aria-label={`${t.layer} ${layer + 1}`}
-              >
-                <span aria-hidden="true">
-                  {t.layer} {layer + 1}
-                </span>
-                <div className="pf-mini">
-                  {Array.from({ length: 9 }, (_, j) => cell(layer * 9 + j))}
-                </div>
-              </div>
-            ))
-          : ultimate
-            ? state.small.map((result, i) => {
-                const won = line.some((p) => Math.floor(p / 9) === i);
-                return (
-                  <div
-                    key={i}
-                    className="pf-mini"
-                    role="group"
-                    aria-label={[
-                      `${t.board} ${i + 1}`,
-                      result === "tie" ? t.tie : result,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                    data-active={state.next === i || undefined}
-                    data-closed={!!result || undefined}
-                    data-line={won || undefined}
-                  >
-                    {Array.from({ length: 9 }, (_, j) => cell(i * 9 + j))}
-                    {result && (
-                      <span aria-hidden="true" className="pf-result">
-                        {result === "tie" ? "=" : <Mark value={result} />}
-                      </span>
-                    )}
-                  </div>
-                );
-              })
-            : board.map((_, i) => cell(i))}
-      </div>
+      {cube ? (
+        <CubeView state={state} lang={lang}>
+          {surface}
+        </CubeView>
+      ) : (
+        surface
+      )}
       {mode === "vanish" && (
         <div className="pf-note" role="status">
           {fading !== undefined && (

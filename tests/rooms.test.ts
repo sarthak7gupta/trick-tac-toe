@@ -43,7 +43,6 @@ test("public listing and link-only viewing expose no credentials", async () => {
   });
   expect(Object.keys(view!).sort()).toEqual([
     "bestOf",
-    "lastActive",
     "names",
     "privateRoom",
     "ready",
@@ -83,6 +82,10 @@ test("rejects invalid credentials, invalid names and spectator writes", async ()
       t.mutation(rooms.create, { ...options, ...invalid }),
     ).rejects.toThrow();
   const spectator = { id, token: guest };
+  expect(await t.query(rooms.get, spectator)).not.toHaveProperty("lastActive");
+  expect(await t.query(rooms.get, { id, token: X })).toHaveProperty(
+    "lastActive",
+  );
   await expect(
     t.mutation(rooms.join, { ...spectator, name: "Alex" }),
   ).rejects.toThrow();
@@ -205,7 +208,7 @@ test.each(modes)("supports %s through the shared engine", async (mode) => {
   const t = convexTest(schema, modules);
   const id = await t.mutation(rooms.create, { ...options, mode });
   await t.mutation(rooms.join, { id, token: O, name: "O" });
-  const move = legal(initial(mode))[0];
+  const move = legal((await t.query(rooms.get, { id, token: X }))!.state)[0];
   await t.mutation(rooms.move, { id, token: X, round: 1, ply: 0, move });
   expect(
     (await t.query(rooms.get, { id, token: O }))?.state.history,
@@ -287,6 +290,7 @@ test("ranked searches are private, idempotent and score a forfeit only once", as
   ).rejects.toThrow();
   expect(await find(O)).toBe(id);
   expect(await find(O)).toBe(id);
+  for (const token of [X, O]) await t.mutation(rooms.ready, { id, token });
   expect(await t.query(rooms.get, { id, token: X })).toMatchObject({
     ranked: true,
     bestOf: 1,
@@ -321,6 +325,7 @@ test("a late ranked move loses on time even before the scheduled job runs", asyn
   const t = convexTest(schema, modules);
   const id = await t.mutation(rooms.findMatch, { name: "Alex", token: X });
   await t.mutation(rooms.findMatch, { name: "Sky", token: O });
+  for (const token of [X, O]) await t.mutation(rooms.ready, { id, token });
   vi.setSystemTime(Date.now() + 31000);
   await t.mutation(rooms.move, {
     id,
@@ -387,7 +392,11 @@ test("cleanup schedules the next batch without waiting for another cron", async 
   vi.useFakeTimers();
   const t = convexTest(schema, modules);
   for (let i = 0; i < 101; i++)
-    await t.mutation(rooms.create, { ...options, privateRoom: true });
+    await t.mutation(rooms.create, {
+      ...options,
+      token: i.toString(16).padStart(64, "0"),
+      privateRoom: true,
+    });
   vi.advanceTimersByTime(120001);
   expect(await t.mutation(internal.rooms.cleanup, {})).toBe(100);
   await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -402,6 +411,7 @@ test("a completed ranked game settles Elo and leaves both players free to search
     t.mutation(rooms.findMatch, { token, name: "Player" });
   const id = await find(X);
   await find(O);
+  for (const token of [X, O]) await t.mutation(rooms.ready, { id, token });
   const view = () => t.query(rooms.get, { id, token: X });
   let room = await view();
   for (let ply = 0; ply < 81 && room?.status === "playing"; ply++) {
@@ -428,4 +438,25 @@ test("a completed ranked game settles Elo and leaves both players free to search
   expect(await t.query(rooms.get, { id: next, token: X })).toMatchObject({
     ratings: { X: 1200 - delta, O: 1200 + delta },
   });
+});
+
+test("legacy Gomoku rooms keep nine columns through a win and rematch", async () => {
+  const { t, id } = await game();
+  await t.run((ctx) =>
+    ctx.db.patch(id, { state: { ...initial("gomoku9"), mode: "gomoku" } }),
+  );
+  const view = () => t.query(rooms.get, { id, token: X });
+  expect((await view())?.state.mode).toBe("gomoku9");
+  for (const [ply, position] of [0, 1, 9, 2, 18, 3, 27, 4, 36].entries())
+    await t.mutation(rooms.move, {
+      id,
+      token: ply % 2 ? O : X,
+      round: 1,
+      ply,
+      move: { position },
+    });
+  expect((await view())?.state.winner).toBe("X");
+  for (const token of [X, O])
+    await t.mutation(rooms.rematch, { id, token, round: 1 });
+  expect((await view())?.state.board).toHaveLength(81);
 });

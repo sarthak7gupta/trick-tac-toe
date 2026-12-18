@@ -318,6 +318,10 @@ p {
 .options button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 1px var(--o);
 }
+.options.turn-order {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.options.turn-order button,
 .levels button {
   min-height: 39px;
 }
@@ -807,14 +811,14 @@ small {
     height: 72px;
   }
 }
-.table .pf-board {
+.table :where(.pf-root:not([data-mode="cube"])) .pf-board {
   padding: clamp(7px, 1.45vmin, 14px);
   background: color-mix(in srgb, var(--tint) 73%, var(--card));
   border: 2px solid var(--line);
   border-radius: calc(var(--pf-radius) + 12px);
   box-shadow: 2px 4px var(--shadow);
 }
-[data-theme="dark"] .table .pf-board {
+[data-theme="dark"] .table :where(.pf-root:not([data-mode="cube"])) .pf-board {
   background: color-mix(in srgb, var(--tint) 24%, var(--card));
 }
 .table [data-mode="gravity"] .pf-cell {
@@ -907,4 +911,35 @@ small {
 }
 .review-note small {
   display: block;
+}
+
+.continue-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 11rem;
+  overflow: auto;
+  margin-bottom: 18px;
+  padding: 4px;
+}
+.continue-item,
+.save-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--wash);
+}
+.continue-item .plain {
+  color: var(--o);
+  font-size: 15px;
+}
+.continue-item .icon {
+  flex: none;
+}
+.save-warning {
+  padding: 10px 14px;
+  margin-bottom: 12px;
 }

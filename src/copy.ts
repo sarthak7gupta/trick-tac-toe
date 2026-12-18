@@ -1,6 +1,28 @@
-import type { Mode } from "./engine";
+import type { BaseMode, Mode } from "./engine";
+import { type ExtraMode, variant } from "./registry";
 export type Lang = "en" | "es" | "fr";
 const words = {
+  resume: ["Resume", "Continuar", "Reprendre"],
+  discard: ["Discard", "Descartar", "Supprimer"],
+  discardGame: [
+    "Discard this saved game?",
+    "¿Descartar esta partida guardada?",
+    "Supprimer cette partie enregistrée ?",
+  ],
+  replaceGame: [
+    "Replace your saved game?",
+    "¿Reemplazar la partida guardada?",
+    "Remplacer la partie enregistrée ?",
+  ],
+  replace: ["Start over", "Volver a empezar", "Recommencer"],
+  storageWarning: [
+    "Storage unavailable. Unsaved progress may be lost when you close or reload this tab.",
+    "Almacenamiento no disponible. Puedes perder el progreso al cerrar o recargar esta pestaña.",
+    "Stockage indisponible. Vous risquez de perdre votre progression en fermant ou rechargeant cet onglet.",
+  ],
+  timeExpired: ["Time expired", "Tiempo agotado", "Temps écoulé"],
+  forfeited: ["Forfeit", "Abandono", "Abandon"],
+
   quantum: ["Quantum", "Cuántico", "Quantique"],
   wild: ["Wild", "Comodín", "Libre"],
   cube: ["3D", "3D", "3D"],
@@ -17,6 +39,8 @@ const words = {
     "Copier le lien de la partie",
   ],
   shareDaily: ["Copy result", "Copiar resultado", "Copier le résultat"],
+  orderRole: ["Order", "Orden", "Ordre"],
+  chaosRole: ["Chaos", "Caos", "Chaos"],
   analysis: ["Game analysis", "Análisis de partida", "Analyse de partie"],
   missed: ["Missed win", "Victoria perdida", "Victoire manquée"],
   exposed: ["Allowed a loss", "Permitió una derrota", "Défaite évitable"],
@@ -64,13 +88,14 @@ const words = {
   classic: ["Classic", "Clásico", "Classique"],
   coverup: ["Cover Up", "Encubre", "Recouvrement"],
   misere: ["Misère", "Misère", "Misère"],
-  notakto: ["Notakto", "Notakto", "Notakto"],
+  notakto: ["Notakto Solo", "Notakto individual", "Notakto solo"],
   ultimate: ["Ultimate", "Supremo", "Ultime"],
   sos: ["SOS", "SOS", "SOS"],
   treblecross: ["Treblecross", "Treblecross", "Treblecross"],
   four: ["Four in a Row", "Cuatro en línea", "Quatre en ligne"],
   gravity: ["Gravity", "Gravedad", "Gravité"],
   vanish: ["Vanish", "Desaparición", "Disparition"],
+  gomoku9: ["Gomoku 9×9", "Gomoku 9×9", "Gomoku 9×9"],
   gomoku: ["Gomoku", "Gomoku", "Gomoku"],
   how: ["How to play", "Cómo jugar", "Règles du jeu"],
   again: ["Reset", "Reiniciar", "Réinitialiser"],
@@ -79,6 +104,9 @@ const words = {
   ai: ["Computer", "Máquina", "Ordinateur"],
   local: ["Pass & play", "Por turnos", "À deux"],
   online: ["Online", "En línea", "En ligne"],
+  turnOrder: ["Turn order", "Orden de juego", "Ordre de jeu"],
+  goFirst: ["Go first", "Jugar primero", "Jouer en premier"],
+  goSecond: ["Go second", "Jugar segundo", "Jouer en second"],
   difficulty: ["Difficulty", "Dificultad", "Difficulté"],
   easy: ["Easy", "Fácil", "Facile"],
   medium: ["Medium", "Media", "Moyen"],
@@ -118,6 +146,21 @@ const words = {
     "Opponent disconnected",
     "Rival desconectado",
     "Adversaire déconnecté",
+  ],
+  roomLimit: [
+    "Close a room or wait for one to expire before creating another.",
+    "Cierra una sala o espera a que caduque antes de crear otra.",
+    "Fermez un salon ou attendez son expiration avant d’en créer un autre.",
+  ],
+  hourLimit: [
+    "Hourly room and search limit reached. Please try again later.",
+    "Has alcanzado el límite por hora de salas y búsquedas. Inténtalo más tarde.",
+    "Limite horaire de salons et de recherches atteinte. Réessayez plus tard.",
+  ],
+  slowDown: [
+    "Too many requests. Try again in a minute.",
+    "Demasiadas solicitudes. Inténtalo en un minuto.",
+    "Trop de demandes. Réessayez dans une minute.",
   ],
   error: [
     "Couldn’t complete that action. Please try again.",
@@ -187,7 +230,7 @@ const words = {
   skip: ["Skip to game", "Ir al juego", "Aller au jeu"],
   retry: ["Retry", "Reintentar", "Réessayer"],
 } as const;
-const rules: Record<Mode, [string, string, string]> = {
+const rules: Record<BaseMode, [string, string, string]> = {
   cube: [
     "Line up three on one layer or through all three layers, including diagonals.",
     "Alinea tres en una capa o a través de las tres, también en diagonal.",
@@ -259,6 +302,11 @@ const rules: Record<Mode, [string, string, string]> = {
     "Votre quatrième signe efface le plus ancien. Alignez trois signes avant la limite de 60 coups.",
   ],
   gomoku: [
+    "Make exactly five in a row on a 15×15 board. Six or more don’t count.",
+    "Alinea exactamente cinco en 15×15. Seis o más no cuentan.",
+    "Alignez exactement cinq signes sur 15×15. Six ou plus ne comptent pas.",
+  ],
+  gomoku9: [
     "Make an unbroken line of five on a nine-by-nine board, including diagonals.",
     "Alinea cinco en el tablero de 9×9, también en diagonal.",
     "Alignez cinq signes sur la grille de 9×9, diagonales comprises.",
@@ -268,8 +316,9 @@ export function copy(lang: Lang) {
   const i = { en: 0, es: 1, fr: 2 }[lang];
   return {
     lang,
-    t: (key: keyof typeof words) => words[key][i],
-    rule: (mode: Mode) => rules[mode][i],
+    t: (key: keyof typeof words | ExtraMode) =>
+      (variant(key)?.name ?? words[key as keyof typeof words])[i],
+    rule: (mode: Mode) => (variant(mode)?.rule ?? rules[mode as BaseMode])[i],
   };
 }
 export type Copy = ReturnType<typeof copy>;

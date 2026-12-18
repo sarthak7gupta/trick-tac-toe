@@ -1,0 +1,72 @@
+.cube-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.cube-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px var(--pf-edge);
+  font: 600 14px var(--display);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cube-controls button:is(:hover, [aria-pressed="true"]) {
+  background: color-mix(in srgb, #86cdea 50%, var(--card));
+}
+.cube-controls button[aria-pressed="true"] {
+  box-shadow: inset 0 2px var(--pf-edge);
+}
+.cube-stage {
+  position: relative;
+}
+.pf-root[data-mode="cube"] .cube-stage[data-spread] .pf-board {
+  row-gap: 12cqi;
+}
+.cube-stage .pf-layer .pf-mini {
+  transform: translate(-50%, -50%) rotateX(calc(55deg + var(--pitch, 0deg)))
+    rotateZ(calc(var(--cube-angle) + var(--yaw, 0deg)));
+}
+.cube-win {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25cqi;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px var(--card));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cube-stage .pf-mini {
+    --pitch: var(--cube-pitch, 0deg);
+    --yaw: var(--cube-yaw, 0deg);
+    transition: transform 230ms ease-out;
+  }
+  .cube-stage .pf-board {
+    transition: row-gap 230ms ease-out;
+  }
+  .cube-win polyline {
+    stroke-dasharray: 1;
+    animation: cube-trace 550ms ease-out;
+  }
+}
+@keyframes cube-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

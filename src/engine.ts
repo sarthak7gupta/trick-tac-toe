@@ -1,3 +1,5 @@
+import { type ExtraMode, extraModes, variant } from "./registry";
+import type { Variant } from "./variant";
 export const modes: Mode[] = [
   "classic",
   "quantum",
@@ -10,12 +12,15 @@ export const modes: Mode[] = [
   "four",
   "ultimate",
   "gomoku",
+  "gomoku9",
   "misere",
   "notakto",
   "sos",
   "treblecross",
+  ...extraModes,
 ];
-export type Mode =
+export type Mode = BaseMode | ExtraMode;
+export type BaseMode =
   | "classic"
   | "quantum"
   | "cube"
@@ -30,7 +35,8 @@ export type Mode =
   | "four"
   | "gravity"
   | "vanish"
-  | "gomoku";
+  | "gomoku"
+  | "gomoku9";
 export type Player = "X" | "O";
 export type Size = "S" | "M" | "L";
 export type Move = {
@@ -51,6 +57,8 @@ export type State = {
   small: (Player | "tie" | null)[];
   history: Move[];
   links?: Move[];
+  data?: number[];
+  seed?: number;
 };
 
 const sizes: Size[] = ["S", "M", "L"];
@@ -114,16 +122,24 @@ const grids = {
   treblecross: grid(1, 3, 15),
   four: grid(5, 4),
   gravity: grid(4, 3),
-  gomoku: grid(9, 5),
+  gomoku9: grid(9, 5),
+  gomoku: grid(15, 5),
 };
 
-export function initial(mode: Mode): State {
+export function fresh(mode: Mode) {
+  return initial(mode, Math.floor(Math.random() * 0x100000000));
+}
+export function initial(mode: Mode, seed = 0): State {
   if (!modes.includes(mode)) throw new Error("Unknown mode");
+  const game = variant(mode);
+  const length = game
+    ? game.width * (game.height ?? game.width) * (game.layers ?? 1)
+    : mode === "ultimate"
+      ? 81
+      : grids[mode as BaseMode].through.length;
   return {
     mode,
-    board: Array(mode === "ultimate" ? 81 : grids[mode].through.length).fill(
-      null,
-    ),
+    board: Array(length).fill(null),
     turn: "X",
     winner: null,
     line: [],
@@ -132,6 +148,7 @@ export function initial(mode: Mode): State {
     small: Array(9).fill(null),
     history: [],
     ...(mode === "quantum" ? { links: [] } : {}),
+    ...(game ? { seed, ...game.setup?.() } : {}),
   };
 }
 
@@ -193,6 +210,8 @@ function available(
 
 export function legal(state: State): Move[] {
   if (state.winner) return [];
+  const game = variant(state.mode);
+  if (game) return game.legal(state);
   const moves: Move[] = [];
   if (state.mode === "quantum") {
     const free = state.board.flatMap((cell, i) => (cell === null ? [i] : []));
@@ -299,6 +318,34 @@ function resolveQuantum(
   if (!state.winner && state.board.every(Boolean)) state.winner = "tie";
 }
 
+export function sameMove(a: Move, b: Move) {
+  return (
+    a.position === b.position &&
+    a.second === b.second &&
+    a.size === b.size &&
+    a.symbol === b.symbol &&
+    a.digit === b.digit
+  );
+}
+// Only use moves returned by the rule module here. Network and replay input
+// must go through play() first.
+function applyVariant(game: Variant, state: State, move: Move): State {
+  const next: State = {
+    ...state,
+    board: state.board.slice(),
+    small: state.small.slice(),
+    line: [],
+    pieces: { X: { ...state.pieces.X }, O: { ...state.pieces.O } },
+    history: [...state.history, move],
+    turn: state.turn === "X" ? "O" : "X",
+  };
+  if (state.data) next.data = state.data.slice();
+  if (state.links) next.links = state.links.slice();
+  game.apply(next, move, state.turn);
+  if (!next.winner && (next.history.length >= 1024 || !game.legal(next).length))
+    next.winner = "tie";
+  return next;
+}
 export function play(state: State, move: Move): State {
   const { mode, turn, history } = state;
   const { size, symbol, second, digit } = move;
@@ -310,6 +357,14 @@ export function play(state: State, move: Move): State {
     position >= state.board.length
   )
     throw new Error("Illegal move");
+  const game = variant(mode);
+  if (game) {
+    const action = game
+      .legal(state)
+      .find((candidate) => sameMove(candidate, move));
+    if (!action) throw new Error("Illegal move");
+    return applyVariant(game, state, action);
+  }
   if (mode === "gravity") position = landing(state.board, position % 4);
   if (!available(state, { position, size, symbol, second, digit }))
     throw new Error("Illegal move");
@@ -355,15 +410,17 @@ export function play(state: State, move: Move): State {
     resolveUltimate(result, position, turn);
     return result;
   }
-  const line = grids[mode].through[position].find((cells) =>
-    mode === "numerical"
-      ? cells.every((i) => board[i] !== null) &&
-        cells.reduce((sum, i) => sum + Number(board[i]), 0) === 15
-      : cells.every(
-          (i, j) =>
-            mark(board[i]) ===
-            (mode === "sos" ? "SOS"[j] : mark(board[position])),
-        ),
+  const line = grids[mode as BaseMode].through[position].find((cells) =>
+    mode === "gomoku"
+      ? exactFive(board, cells, turn)
+      : mode === "numerical"
+        ? cells.every((i) => board[i] !== null) &&
+          cells.reduce((sum, i) => sum + Number(board[i]), 0) === 15
+        : cells.every(
+            (i, j) =>
+              mark(board[i]) ===
+              (mode === "sos" ? "SOS"[j] : mark(board[position])),
+          ),
   );
   if (line) {
     result.line = line.slice();
@@ -382,6 +439,16 @@ export function play(state: State, move: Move): State {
   return result;
 }
 
+function exactFive(board: State["board"], cells: number[], player: Player) {
+  if (!cells.every((i) => board[i] === player)) return false;
+  const step = cells[1] - cells[0];
+  const continues = (i: number, j: number) =>
+    Math.abs((i % 15) - (j % 15)) <= 1 && board[j] === player;
+  return (
+    !continues(cells[0], cells[0] - step) &&
+    !continues(cells[4], cells[4] + step)
+  );
+}
 const win = 1_000_000;
 function outcome(state: State, player: Player) {
   if (state.winner === "tie") return 0;
@@ -452,7 +519,8 @@ function estimate(state: State, player: Player) {
     );
   }
   return (
-    potential(board, grids[mode].lines, player) * (mode === "misere" ? -1 : 1)
+    potential(board, grids[mode as BaseMode].lines, player) *
+    (mode === "misere" ? -1 : 1)
   );
 }
 
@@ -518,6 +586,51 @@ export function bot(
   if (difficulty === "easy")
     return moves[Math.floor(Math.random() * moves.length)];
   const { turn, mode } = state;
+  const game = variant(mode);
+  if (game) {
+    // Explore immediate wins and safe replies with a bounded reply budget
+    // on high-branching boards.
+    let best = -Infinity;
+    let chosen = moves[0];
+    const candidates = moves.map((move) => ({
+      move,
+      next: applyVariant(game, state, move),
+    }));
+    const winNow = candidates.find((c) => c.next.winner === turn);
+    if (winNow) return winNow.move;
+    for (const { move, next } of candidates) {
+      const col = move.position % game.width;
+      const row =
+        Math.floor(move.position / game.width) % (game.height ?? game.width);
+      const middle = (game.width - 1) / 2;
+      let score = next.winner
+        ? outcome(next, turn)
+        : (game.evaluate?.(next, turn) ??
+          1 / (1 + Math.abs(col - middle) + Math.abs(row - middle)));
+      if (difficulty === "hard" && !next.winner && next.turn !== turn) {
+        const replies = game.legal(next);
+        if (replies.length * moves.length <= 6500) {
+          let worst = Infinity;
+          for (const reply of replies) {
+            const future = applyVariant(game, next, reply);
+            worst = Math.min(
+              worst,
+              future.winner
+                ? outcome(future, turn)
+                : (game.evaluate?.(future, turn) ?? 0),
+            );
+            if (worst < -win / 2) break;
+          }
+          score += worst;
+        }
+      }
+      if (score > best) {
+        chosen = move;
+        best = score;
+      }
+    }
+    return chosen;
+  }
   const memo = new Map<string, number>();
   const exact = difficulty === "hard" && solvable.has(mode);
   const depth =

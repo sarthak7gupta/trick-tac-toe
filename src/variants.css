@@ -1,0 +1,217 @@
+.variant {
+  container-type: inline-size;
+}
+.variant .v-status,
+.v-zoom {
+  text-align: center;
+  margin: 5px auto 10px;
+  font-weight: 800;
+}
+.variant .v-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.v-options button {
+  border: 1px solid var(--border);
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  font-weight: 800;
+}
+.v-options button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--o);
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px;
+}
+.variant .pf-board {
+  grid-template-columns: minmax(0, 1fr);
+  aspect-ratio: auto;
+  grid-auto-rows: auto;
+}
+.variant .v-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: var(--pf-gap);
+  aspect-ratio: var(--cols) / var(--rows);
+}
+.variant .pf-cell {
+  font: 600 calc(54cqi / var(--cols)) / 1 var(--display);
+}
+.variant .pf-cell[data-size="S"] {
+  font-size: 11cqi;
+}
+.variant .pf-cell[data-size="M"] {
+  font-size: 17cqi;
+}
+.variant .pf-cell[data-size="L"] {
+  font-size: 23cqi;
+}
+.variant .v-mark[data-long] {
+  font-size: calc(30cqi / var(--cols));
+  overflow-wrap: anywhere;
+}
+.variant[data-mode="collapse"] .v-mark {
+  font-size: 5cqi;
+}
+.variant[data-mode="words"] .pf-cell {
+  font-size: 8cqi;
+}
+.variant:is([data-mode="words"], [data-mode="pick15"]) [data-owner="X"] {
+  background: color-mix(in srgb, var(--x) 20%, var(--card));
+}
+.variant:is([data-mode="words"], [data-mode="pick15"]) [data-owner="O"] {
+  background: color-mix(in srgb, var(--o) 20%, var(--card));
+}
+.variant .pf-cell[data-selected] {
+  outline: 3px solid var(--pf-tone);
+}
+.variant .pf-cell[data-destination] {
+  border: 2px dashed var(--pf-tone);
+}
+.variant .pf-cell[aria-disabled="true"]:empty,
+.variant .pf-cell[aria-disabled="true"]:has(.v-mark:empty):not([data-hint]) {
+  opacity: 0.46;
+}
+.variant .v-plane > b {
+  display: block;
+  font-size: 0.84rem;
+  margin: 0 0 6px;
+  text-align: center;
+}
+.variant .v-plane[data-closed] .v-grid:not(:has([data-line])) {
+  opacity: 0.5;
+}
+.variant:not([data-layers="1"]) {
+  --pf-width: 580px;
+  --pf-gap: 4px;
+  --pf-radius: 7px;
+  --pf-depth: 1px;
+}
+.variant:not([data-layers="1"]) .pf-board {
+  grid-template-columns: repeat(var(--planes), minmax(0, 1fr));
+  gap: 10px;
+}
+.variant:not([data-layers="1"]) .pf-cell {
+  font-size: 5cqi;
+}
+.variant[data-cube] .pf-board {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.variant[data-cube] .v-grid {
+  transform: rotateX(24deg);
+  box-shadow: 0 4px var(--line);
+  border-radius: 8px;
+}
+.variant[data-cube] .pf-cell {
+  font-size: 7cqi;
+}
+.variant[data-mode="cubegravity"] .v-plane:first-child {
+  grid-column: 1 / -1;
+  width: 49%;
+  justify-self: center;
+}
+.variant .pf-cell[data-zone] {
+  background-color: var(--wash);
+}
+.variant .v-grid {
+  position: relative;
+}
+.v-region {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  border: 1px solid var(--pf-edge);
+  border-radius: var(--pf-radius);
+}
+.v-region[data-active] {
+  border: 2px solid var(--pf-tone);
+  background: color-mix(in srgb, var(--pf-tone) 7%, transparent);
+}
+.v-region[data-outer] {
+  outline: 1px solid var(--ink);
+  outline-offset: 0;
+}
+.v-region[data-result] {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.v-region[data-result="X"] {
+  color: var(--x);
+}
+.v-region[data-result="O"] {
+  color: var(--o);
+}
+.v-region b {
+  font: 700 72cqi / 1 var(--display);
+  text-shadow: 0 1px 3px var(--card);
+}
+.variant .pf-cell[data-settled]:not([data-line], [data-last], :focus-visible) {
+  opacity: 0.28;
+}
+.v-grid:has(:focus-visible) .v-region b,
+.v-grid:has([data-line]) .v-region b {
+  opacity: 0.36;
+}
+.variant[data-dense] {
+  --pf-gap: 2px;
+  --pf-radius: 4px;
+  --pf-width: min(100%, 560px);
+}
+.variant[data-mode="recursive"] {
+  --pf-gap: 1px;
+  --pf-radius: 2px;
+}
+.v-window {
+  padding: 4px;
+  overflow: auto;
+  max-height: 75svh;
+  overscroll-behavior: contain;
+}
+.v-window[data-zoom] .pf-board {
+  min-width: calc(36px * var(--cols));
+}
+.v-window[data-zoom] .pf-cell {
+  font-size: 22px;
+}
+.rings {
+  position: absolute;
+  inset: 3%;
+  display: grid;
+  place-items: center;
+}
+.rings i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  width: 94%;
+  border: 2.5cqi solid var(--border);
+}
+.rings i:nth-child(1) {
+  width: 32%;
+}
+.rings i:nth-child(2) {
+  width: 63%;
+}
+.rings i[data-owner="X"] {
+  border-color: var(--x);
+}
+.rings i[data-owner="O"] {
+  border-color: var(--o);
+}
+@container (max-width: 380px) {
+  .variant:not([data-layers="1"]):not([data-cube]) .pf-board {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .variant:not([data-layers="1"]) .pf-cell {
+    font-size: 7cqi;
+  }
+}

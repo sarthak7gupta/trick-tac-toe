@@ -9,6 +9,8 @@
  */
 
 import type * as crons from "../crons.js";
+import type * as limits from "../limits.js";
+import type * as limitsSchema from "../limitsSchema.js";
 import type * as rooms from "../rooms.js";
 
 import type {
@@ -19,6 +21,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   crons: typeof crons;
+  limits: typeof limits;
+  limitsSchema: typeof limitsSchema;
   rooms: typeof rooms;
 }>;
 

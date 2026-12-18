@@ -45,12 +45,15 @@ it("scores rounds once and resets a completed series", () => {
 
 import { modes } from "../src/engine";
 import { lesson } from "../src/match";
+import { variant } from "../src/registry";
 
 it.each(modes)("demonstrates a legal %s move", (mode) => {
   const { state, target } = lesson(mode);
   expect(legal(state)).toContainEqual(target);
   const result = play(state, target);
-  if (mode === "ultimate") expect(result.small[0]).toBe("X");
+  if (variant(mode))
+    expect(result.history.length).toBe(state.history.length + 1);
+  else if (mode === "ultimate") expect(result.small[0]).toBe("X");
   else if (mode === "notakto" || mode === "misere")
     expect(result.winner).toBeNull();
   else expect(result.winner).toBe(state.turn);

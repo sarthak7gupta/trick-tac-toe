@@ -1,7 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-
 import { modes } from "../src/engine";
+import { limitTables } from "./limitsSchema";
 
 export const roomMode = v.union(...modes.map((mode) => v.literal(mode)));
 const player = v.union(v.literal("X"), v.literal("O"));
@@ -18,12 +18,15 @@ export const roomMove = v.object({
 const pair = v.object({ X: v.number(), O: v.number() });
 
 export default defineSchema({
+  ...limitTables,
   ratings: defineTable({
     hash: v.string(),
     elo: v.number(),
     games: v.number(),
     active: v.optional(v.id("rooms")),
-  }).index("by_hash", ["hash"]),
+  })
+    .index("by_hash", ["hash"])
+    .index("by_unused", ["games", "active"]),
   rooms: defineTable({
     ranked: v.optional(v.boolean()),
     ratings: v.optional(pair),
@@ -36,6 +39,7 @@ export default defineSchema({
     names: v.object({ X: v.string(), O: v.union(v.string(), v.null()) }),
     status: v.union(
       v.literal("waiting"),
+      v.literal("confirming"),
       v.literal("playing"),
       v.literal("finished"),
     ),
@@ -44,6 +48,8 @@ export default defineSchema({
     ready: v.array(player),
     state: v.object({
       mode: roomMode,
+      seed: v.optional(v.number()),
+      data: v.optional(v.array(v.number())),
       board: v.array(v.union(v.null(), v.string(), v.object({ player, size }))),
       turn: player,
       winner,
@@ -64,6 +70,7 @@ export default defineSchema({
     lastActive: pair,
     expiresAt: v.number(),
   })
+    .index("by_host", ["hashes.X", "expiresAt"])
     .index("queue", ["queued", "expiresAt"])
     .index("by_room", ["roomId"])
     .index("by_expiry", ["expiresAt"]),

@@ -1,49 +1,72 @@
 import { ConvexClient } from "convex/browser";
 import type { FunctionReturnType } from "convex/server";
+import { ConvexError } from "convex/values";
 import { ArrowLeft, ArrowRight, Globe, Lock, Trophy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "../convex/_generated/api";
 import type { Copy } from "./copy";
 import type { Mode, Player } from "./engine";
 import type { Match } from "./match";
-import { identity, useSaved } from "./store";
+import {
+  identity,
+  persistentIdentity,
+  subscribeStorage,
+  useSaved,
+} from "./store";
 import { Invite, Table } from "./Table";
 
 import "./online.css";
 
 const labels = {
   en: {
+    live: "Ranked match in progress · The clock is running",
+    storage: "Enable browser storage to reconnect to ranked games.",
+    waiting: "Waiting for your opponent to confirm…",
+    confirm: "Match found. Both players must confirm before the clock starts.",
+    ready: "Ready to play",
     clock: "Time per turn",
     off: "No limit",
     ranked: "Find ranked match",
     resume: "Resume ranked match",
     search: "Finding an opponent…",
     rules:
-      "Ranked Ultimate · One game · 30 s per turn. Leaving counts as a loss.",
+      "Ranked Ultimate · One game · 30 s per turn. Once play begins, forfeiting or running out of time counts as a loss.",
     timeout: "Time expired",
     forfeit: "Forfeit",
     cancel: "Cancel search",
   },
   es: {
+    live: "Partida clasificatoria en curso · El reloj sigue corriendo",
+    storage:
+      "Activa el almacenamiento del navegador para volver a partidas clasificatorias.",
+    waiting: "Esperando la confirmación del rival…",
+    confirm: "Partida encontrada. El reloj empieza cuando ambos confirmen.",
+    ready: "Listo para jugar",
     clock: "Tiempo por turno",
     off: "Sin límite",
     ranked: "Buscar partida clasificatoria",
     resume: "Volver a la partida",
     search: "Buscando rival…",
     rules:
-      "Supremo clasificatorio · Una partida · 30 s por turno. Si sales, pierdes.",
+      "Supremo clasificatorio · Una partida · 30 s por turno. Una vez iniciada, abandonar o agotar el tiempo cuenta como derrota.",
     timeout: "Tiempo agotado",
     forfeit: "Abandono",
     cancel: "Cancelar búsqueda",
   },
   fr: {
+    live: "Partie classée en cours · Le chrono tourne",
+    storage:
+      "Activez le stockage du navigateur pour reprendre les parties classées.",
+    waiting: "En attente de la confirmation adverse…",
+    confirm: "Partie trouvée. Le chrono démarre après les deux confirmations.",
+    ready: "Prêt à jouer",
     clock: "Temps par tour",
     off: "Illimité",
     ranked: "Trouver une partie classée",
     resume: "Reprendre la partie classée",
     search: "Recherche d’un adversaire…",
     rules:
-      "Ultime classé · Une manche · 30 s par tour. Quitter entraîne une défaite.",
+      "Ultime classé · Une manche · 30 s par tour. Une fois la partie lancée, un abandon ou un dépassement du temps entraîne une défaite.",
     timeout: "Temps écoulé",
     forfeit: "Abandon",
     cancel: "Annuler la recherche",
@@ -78,16 +101,31 @@ function useNetwork() {
       set(s.isWebSocketConnected),
     );
   }, []);
-  const [failed, fail] = useState(false);
+  const [failure, fail] = useState<
+    "roomLimit" | "hourLimit" | "slowDown" | "error" | null
+  >(null);
   const [pending, wait] = useState(false);
   async function run(fn: () => Promise<unknown>) {
     if (pending || !online) return;
-    fail(false);
+    fail(null);
     wait(true);
     try {
       await fn();
-    } catch {
-      fail(true);
+    } catch (error) {
+      const detail =
+        error instanceof ConvexError && typeof error.data === "string"
+          ? error.data
+          : "";
+      fail(
+        detail.startsWith("Room limit")
+          ? "roomLimit"
+          : detail.startsWith("Hourly room")
+            ? "hourLimit"
+            : detail.startsWith("Too many requests") ||
+                detail.startsWith("Rooms are busy")
+              ? "slowDown"
+              : "error",
+      );
     } finally {
       wait(false);
     }
@@ -109,9 +147,7 @@ function useNetwork() {
       ? !url || timeout
         ? ("offline" as const)
         : ("connecting" as const)
-      : failed
-        ? ("error" as const)
-        : null,
+      : failure,
   };
 }
 function enter(id: string) {
@@ -139,6 +175,48 @@ function Name({
     />
   );
 }
+function useProfile() {
+  const [profile, show] = useState<FunctionReturnType<typeof rooms.profile>>();
+  useEffect(() => client?.onUpdate(rooms.profile, { token }, show), []);
+  return profile;
+}
+
+export function RankedStatus({ c, room }: { c: Copy; room: string | null }) {
+  const { online, pending, run, error } = useNetwork();
+  const profile = useProfile();
+  const id = profile?.active;
+  if (!id || id === room) return null;
+  const l = labels[c.lang];
+  const playing = profile.status === "playing";
+  return (
+    <aside className="online-info">
+      <strong role="status">
+        {playing
+          ? l.live
+          : profile.status === "confirming"
+            ? l.confirm
+            : l.search}
+      </strong>
+      <button type="button" className="primary" onClick={() => enter(id)}>
+        {l.resume}
+      </button>
+      {!playing && (
+        <button
+          type="button"
+          className="plain"
+          disabled={!online || pending}
+          onClick={() =>
+            void run(() => client!.mutation(rooms.cancelSearch, { id, token }))
+          }
+        >
+          {l.cancel}
+        </button>
+      )}
+      {error && <span role="status">{c.t(error)}</span>}
+    </aside>
+  );
+}
+
 export function Lobby({
   c,
   mode,
@@ -154,14 +232,26 @@ export function Lobby({
   const [privateRoom, privacy] = useSaved("private", true);
   const l = labels[c.lang];
   const [clock, setClock] = useState<0 | 15 | 30 | 60 | 120>(0);
-  const [profile, show] = useState<FunctionReturnType<typeof rooms.profile>>();
-  useEffect(
-    () =>
-      mode === "ultimate"
-        ? client?.onUpdate(rooms.profile, { token }, show)
-        : undefined,
-    [mode],
+  const profile = useProfile();
+  const persistent = useSyncExternalStore(subscribeStorage, () =>
+    persistentIdentity(token),
   );
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  async function search() {
+    if (profile?.active) return enter(profile.active);
+    if (!persistentIdentity(token)) return;
+    const origin = location.href;
+    const id = await client!.mutation(rooms.findMatch, { token, name });
+    if (mounted.current && !document.hidden && origin === location.href)
+      enter(id);
+    else await client!.mutation(rooms.cancelSearch, { id, token });
+  }
   const [list, update] = useState<FunctionReturnType<typeof rooms.list>>([]);
   useEffect(() => client?.onUpdate(rooms.list, {}, update), []);
   return (
@@ -220,21 +310,18 @@ export function Lobby({
           <button
             type="button"
             className="plain full"
-            disabled={!online || pending || (!profile?.active && !name.trim())}
-            onClick={() =>
-              void run(async () =>
-                enter(
-                  profile?.active ??
-                    (await client!.mutation(rooms.findMatch, { token, name })),
-                ),
-              )
+            disabled={
+              !online ||
+              pending ||
+              (!profile?.active && (!persistent || !name.trim()))
             }
+            onClick={() => void run(search)}
           >
             <Trophy />
             {profile?.active ? l.resume : l.ranked}{" "}
             {profile && <span>Elo {profile.elo}</span>}
           </button>
-          <small>{l.rules}</small>
+          <small>{!persistent && !profile?.active ? l.storage : l.rules}</small>
         </div>
       )}
       {error && <p role="status">{t(error)}</p>}
@@ -281,6 +368,29 @@ export function Room({ c, id, sound, home, complete }: Props) {
     [id],
   );
   const seat = room?.seat;
+  const searching =
+    room?.ranked && (room.status === "waiting" || room.status === "confirming");
+  const loaded = room !== undefined;
+  useEffect(() => {
+    if (loaded && !searching) return;
+    const cancel = () => {
+      void client?.mutation(rooms.cancelSearch, { id, token }).catch(() => {});
+    };
+    const hide = () => {
+      if (document.hidden) cancel();
+    };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", cancel);
+    return () => {
+      // React may unmount the room during Studio's hashchange handler.
+      // Only cancel if we actually navigated away, not on a StrictMode remount.
+      if (new URLSearchParams(location.hash.slice(1)).get("room") !== id)
+        cancel();
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", cancel);
+    };
+  }, [id, searching, loaded]);
+
   const [offset, syncClock] = useState(0);
   useEffect(() => {
     if (!seat || !online) return;
@@ -328,7 +438,7 @@ export function Room({ c, id, sound, home, complete }: Props) {
       ? run(async () => {
           await client!.mutation(rooms.leave, {
             ...credentials,
-            waitingOnly: room.ranked && room.status === "waiting",
+            waitingOnly: searching,
           });
           home();
         })
@@ -338,6 +448,7 @@ export function Room({ c, id, sound, home, complete }: Props) {
     round,
     id,
     kind: "online",
+    reason: room.reason,
     difficulty: "medium",
     bestOf,
     score,
@@ -349,7 +460,36 @@ export function Room({ c, id, sound, home, complete }: Props) {
           {t(error)} {!online && back}
         </p>
       )}
-      {room.status === "waiting" ? (
+      {room.status === "confirming" && seat ? (
+        <section className="notice">
+          <h2>
+            {names.X} · {names.O}
+          </h2>
+          <p>{l.rules}</p>
+          <p role="status">{ready.includes(seat) ? l.waiting : l.confirm}</p>
+          <div className="online-info">
+            {room.confirmBy && <Countdown deadline={room.confirmBy - offset} />}
+            {!ready.includes(seat) && (
+              <button
+                className="primary"
+                disabled={!online || pending}
+                onClick={() =>
+                  void run(() => client!.mutation(rooms.ready, credentials))
+                }
+              >
+                {l.ready}
+              </button>
+            )}
+            <button
+              className="plain"
+              disabled={pending && online}
+              onClick={leave}
+            >
+              {l.cancel}
+            </button>
+          </div>
+        </section>
+      ) : room.status === "waiting" ? (
         <section className="notice">
           <h2>
             {t(state.mode)} · {names.X}
@@ -393,6 +533,7 @@ export function Room({ c, id, sound, home, complete }: Props) {
         <>
           {online &&
             seat &&
+            room.lastActive &&
             room.lastActive[seat] - room.lastActive[seat === "X" ? "O" : "X"] >
               30000 && (
               <p role="status" className="warning">

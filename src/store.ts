@@ -1,18 +1,26 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { type Mode, type Move, modes } from "./engine";
 import { type Match, reconstruct, type Stats } from "./match";
+
+import { withEnding } from "./review";
 
 const choices: Record<string, readonly string[]> = {
   lang: ["en", "fr", "es"],
   mode: modes,
   kind: ["ai", "local", "online"],
+  humanSeat: ["X", "O"],
   level: ["easy", "medium", "hard", "adaptive"],
 };
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
-function restore(mode: Mode, history: Move[]) {
-  if (!Array.isArray(history) || history.length > 81)
+function restore(mode: Mode, history: Move[], seed = 0) {
+  if (
+    !Array.isArray(history) ||
+    history.length > 1024 ||
+    !count(seed) ||
+    seed > 0xffffffff
+  )
     throw new Error("Invalid history");
-  return reconstruct(mode, history);
+  return reconstruct(mode, history, seed);
 }
 function recoverMatch(m: Match) {
   if (
@@ -21,6 +29,7 @@ function recoverMatch(m: Match) {
     !["ai", "local"].includes(m.kind) ||
     !["easy", "medium", "hard"].includes(m.difficulty) ||
     !(m.adaptive === undefined || typeof m.adaptive === "boolean") ||
+    (m.humanSeat !== undefined && !choices.humanSeat.includes(m.humanSeat)) ||
     ![1, 3].includes(m.bestOf) ||
     !count(m.round) ||
     m.round < 1 ||
@@ -29,7 +38,13 @@ function recoverMatch(m: Match) {
     )
   )
     return null;
-  const state = restore(m.state.mode, m.state.history);
+  const state = restore(
+    m.state.mode === "gomoku" && m.state.board?.length === 81
+      ? "gomoku9"
+      : m.state.mode,
+    m.state.history,
+    m.state.seed,
+  );
   return { ...m, state };
 }
 function recoverStats(s: Stats) {
@@ -53,19 +68,95 @@ function recoverStats(s: Stats) {
         !["wins", "draws", "losses"].includes(item.outcome)
       )
         return [];
-      return [{ ...item, history: restore(item.mode, item.history).history }];
+      const mode =
+        item.mode === "gomoku" && !item.version ? "gomoku9" : item.mode;
+      return [
+        {
+          ...item,
+          mode,
+          history: withEnding(
+            restore(mode, item.history, item.seed),
+            item.ending,
+          ).history,
+        },
+      ];
     } catch {
       return [];
     }
   });
-  return { ...s, recent };
+  return {
+    ...s,
+    version: 2,
+    variants: s.variants.map((v) =>
+      v === "gomoku" && !s.version ? "gomoku9" : v,
+    ),
+    recent,
+  };
+}
+// Keep dirty values in this tab if quota or privacy settings block storage.
+// A later successful write to the same key replaces the temporary copy.
+const pending = new Map<string, string>();
+const listeners = new Set<() => void>();
+let unavailable = false;
+let cachedStats: { raw: string; value: Stats } | undefined;
+function notify() {
+  for (const listener of listeners) listener();
+}
+export function subscribeStorage(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+export function useStorageWarning() {
+  return useSyncExternalStore(
+    subscribeStorage,
+    () => unavailable || pending.size > 0,
+  );
+}
+function stored(key: string) {
+  if (pending.has(key)) return pending.get(key);
+  try {
+    return localStorage.getItem(`trick:${key}`);
+  } catch {
+    if (!unavailable) {
+      unavailable = true;
+      queueMicrotask(notify);
+    }
+    return null;
+  }
 }
 export function read<T>(key: string, fallback: T): T {
   try {
-    const value = JSON.parse(localStorage.getItem(`trick:${key}`) ?? "null");
+    const raw = stored(key);
+    if (!raw) return fallback;
+    if (key === "stats" && cachedStats?.raw === raw)
+      return cachedStats.value as T;
+    const value = JSON.parse(raw);
     if (value == null) return fallback;
     if (key === "match") return (recoverMatch(value) ?? fallback) as T;
-    if (key === "stats") return (recoverStats(value) ?? fallback) as T;
+    if (key === "paused") {
+      if (value.version !== 1 || !Array.isArray(value.games)) return fallback;
+      const games = value.games
+        .slice(0, modes.length * 2)
+        .flatMap((game: Match) => {
+          try {
+            const valid = recoverMatch(game);
+            return valid ? [valid] : [];
+          } catch {
+            return [];
+          }
+        });
+      return { version: 1, games } as T;
+    }
+    if (key === "stats") {
+      const recovered = recoverStats(value);
+      if (!recovered) return fallback;
+      cachedStats = { raw, value: recovered };
+      return recovered as T;
+    }
     if (choices[key] !== undefined && !choices[key].includes(value))
       return fallback;
     return typeof value === typeof fallback ? value : fallback;
@@ -73,11 +164,40 @@ export function read<T>(key: string, fallback: T): T {
     return fallback;
   }
 }
-export function write<T>(key: string, value: T) {
+function persist(key: string, raw: string) {
   try {
-    localStorage.setItem(`trick:${key}`, JSON.stringify(value));
+    localStorage.setItem(`trick:${key}`, raw);
+    if (localStorage.getItem(`trick:${key}`) !== raw)
+      throw new Error("Write failed");
+    pending.delete(key);
+    unavailable = false;
   } catch {
-    /* Private browsing may have no storage quota. */
+    pending.set(key, raw);
+  }
+}
+export function write<T>(key: string, value: T) {
+  const raw = JSON.stringify(value);
+  persist(key, raw);
+  notify();
+}
+export function retryStorage() {
+  for (const [key, raw] of pending) persist(key, raw);
+  try {
+    localStorage.getItem("trick:token");
+    unavailable = false;
+  } catch {
+    unavailable = true;
+  }
+  notify();
+}
+export function persistentIdentity(token: string) {
+  try {
+    return (
+      /^[0-9a-f]{64}$/i.test(token) &&
+      localStorage.getItem("trick:token") === JSON.stringify(token)
+    );
+  } catch {
+    return false;
   }
 }
 export function useSaved<T>(key: string, initial: T) {

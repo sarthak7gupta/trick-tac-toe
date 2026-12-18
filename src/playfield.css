@@ -314,28 +314,86 @@
   --pf-width: clamp(268px, 48svh, 410px);
 }
 .pf-root[data-mode="cube"] {
-  --pf-width: 620px;
+  --pf-width: clamp(286px, calc((100svh - 310px) / 1.45), 398px);
+  --pf-depth: 4px;
   container-type: inline-size;
 }
 .pf-root[data-mode="cube"] .pf-board {
   aspect-ratio: auto;
+  grid-template-columns: 1fr;
+  gap: 0;
+  position: relative;
+  isolation: isolate;
+}
+/* Uprights align the left and right corners of the three planes. */
+.pf-root[data-mode="cube"] .pf-board::before {
+  content: "";
+  position: absolute;
+  inset: 24cqi 8cqi 24cqi 20cqi;
+  transform: skewY(16deg);
+  border-inline: 1.4cqi solid color-mix(in srgb, #64bada 55%, var(--line));
+  box-shadow:
+    inset 1px 0 var(--line),
+    inset -1px 0 var(--line),
+    1px 0 var(--line),
+    -1px 0 var(--line);
+  opacity: 0.75;
+  z-index: -1;
+}
+.pf-root[data-mode="cube"] .pf-board::after {
+  content: "";
+  position: absolute;
+  inset: 86% 9% 0 21%;
+  background: radial-gradient(ellipse, #102f4038, transparent 70%);
+  z-index: -2;
 }
 .pf-layer {
-  min-width: 0;
-  text-align: center;
-  font-size: 0.875rem;
-  font-weight: 800;
+  position: relative;
+  height: 48cqi;
+}
+.pf-layer > span {
+  position: absolute;
+  top: 4cqi;
+  left: 0;
+  color: var(--muted);
+  font: 600 clamp(12px, 4cqi, 16px) / 1 var(--display);
 }
 .pf-layer .pf-mini {
-  margin-top: 6px;
-  background: color-mix(in srgb, var(--ink) 30%, var(--card));
+  position: absolute;
+  width: 61cqi;
+  left: 56%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotateX(55deg) rotateZ(-18deg);
+  padding: 1.25cqi;
+  gap: 1.25cqi;
+  border: 1.5px solid var(--line);
+  border-radius: 5cqi;
+  background:
+    linear-gradient(145deg, var(--pf-glint), transparent 66%),
+    color-mix(in srgb, #86cdea 55%, var(--card));
+  box-shadow:
+    inset 0 2px #fffa,
+    -1px 4px #4d90a4,
+    -2px 7px var(--shadow),
+    -4px 13px 12px #102f4026;
 }
-@container (max-width: 320px) {
-  .pf-root[data-mode="cube"][data-dense] .pf-board {
-    padding: 3px;
-  }
-  .pf-layer .pf-mini {
-    padding: 1px;
+.pf-layer .pf-cell {
+  border-radius: 3.6cqi;
+  border: 1.5px solid var(--line);
+  --pf-edge: var(--line);
+}
+.pf-layer .pf-cell[data-aligned] {
+  outline: 2px dashed var(--pf-tone);
+  outline-offset: -4px;
+}
+.pf-layer .pf-mark {
+  filter: drop-shadow(-1px 3px 0 color-mix(in srgb, currentColor 60%, #102f40));
+  width: 82%;
+  height: 82%;
+}
+@media (hover: hover) {
+  .pf-layer .pf-cell[aria-disabled="false"]:hover {
+    background: color-mix(in srgb, var(--pf-tone) 16%, var(--card));
   }
 }
 .pf-prompt {

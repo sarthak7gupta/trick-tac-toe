@@ -13,20 +13,12 @@ import {
   type CSSProperties,
   type ReactNode,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import { tint } from "./Artwork";
 import type { Copy as Text } from "./copy";
-import {
-  initial,
-  type Mode,
-  type Move,
-  type Player,
-  play,
-  type State,
-} from "./engine";
+import { initial, type Mode, type Move, type Player, play } from "./engine";
 import {
   lesson,
   type Match,
@@ -35,7 +27,14 @@ import {
   seriesOver,
 } from "./match";
 import Playfield from "./Playfield";
-import { analyze, describe, encodeReplay } from "./review";
+import { variant } from "./registry";
+import {
+  type analyze,
+  describe,
+  encodeReplay,
+  type ReplayState,
+  withEnding,
+} from "./review";
 import { chime } from "./sound";
 
 export function Dialog({
@@ -84,8 +83,9 @@ export function Tutorial({
   const solved =
     !practice && state.history.length > example.state.history.length;
   const target = example.target;
-  const hint =
-    mode === "quantum"
+  const hint = variant(mode)
+    ? "guide"
+    : mode === "quantum"
       ? "collapsePair"
       : mode === "coverup"
         ? "mediumPiece"
@@ -110,7 +110,7 @@ export function Tutorial({
               ? c.t("tryagain")
               : c.t(hint)}
       </h3>
-      {!practice && !solved && (
+      {!practice && !solved && !variant(mode) && (
         <p>
           {c.t("guide")} · {describe(target)}
         </p>
@@ -160,13 +160,30 @@ export function Replay({
   close,
 }: {
   c: Text;
-  state: State;
+  state: ReplayState;
   close: () => void;
 }) {
   const [step, set] = useState(0);
   const [auto, run] = useState(true);
   const length = state.history.length;
-  const notes = useMemo(() => analyze(state), [state]);
+  const code = encodeReplay(state);
+  const [analysis, report] = useState<ReturnType<typeof analyze> | null>();
+  useEffect(() => {
+    report(undefined);
+    if (!length) {
+      report([]);
+      return;
+    }
+    const worker = new Worker(
+      new URL("./analysis.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    worker.onmessage = ({ data }) => report(data);
+    worker.onerror = () => report(null);
+    worker.postMessage(code);
+    return () => worker.terminate();
+  }, [code, length]);
+  const notes = analysis ?? [];
   const note = notes.find((n) => n.step === step);
   useEffect(() => {
     if (!auto || step === length) return;
@@ -177,7 +194,11 @@ export function Replay({
     run(false);
     set(n);
   }
-  const board = reconstruct(state.mode, state.history.slice(0, step));
+  const board = reconstruct(
+    state.mode,
+    state.history.slice(0, step),
+    state.seed,
+  );
   return (
     <Dialog c={c} title={`${c.t("replay")} · ${c.t(state.mode)}`} close={close}>
       <div className="row foot">
@@ -225,15 +246,31 @@ export function Replay({
         lang={c.lang}
         onMove={() => {}}
       />
-      {length > 0 && (
+      {step === length && state.reason && (
+        <p className="replay-ending" role="status">
+          {c.t(state.reason === "timeout" ? "timeExpired" : "forfeited")} ·{" "}
+          {c.t("winner")} · {state.winner}
+        </p>
+      )}
+      {(length > 0 || state.reason) && (
         <Share
           c={c}
           label="shareReplay"
-          value={`${location.origin + location.pathname}#replay=${encodeReplay(state)}`}
+          value={`${location.origin + location.pathname}#replay=${code}`}
         />
       )}
       <h3>{c.t("analysis")}</h3>
-      {!notes.length && <p>{c.t("safe")}</p>}
+      {!notes.length && (
+        <p role="status">
+          {c.t(
+            analysis === undefined
+              ? "thinking"
+              : analysis === null
+                ? "error"
+                : "safe",
+          )}
+        </p>
+      )}
       {notes.map((n) => (
         <button
           key={n.step}
@@ -275,7 +312,7 @@ export function Profile({
   close: () => void;
 }) {
   const { t } = c;
-  const [replay, set] = useState<State>();
+  const [replay, set] = useState<ReplayState>();
   const awards = {
     first: stats.wins > 0,
     explorer: stats.variants.length >= 5,
@@ -308,7 +345,14 @@ export function Profile({
         <button
           className="list"
           key={entry.id}
-          onClick={() => set(reconstruct(entry.mode, entry.history))}
+          onClick={() =>
+            set(
+              withEnding(
+                reconstruct(entry.mode, entry.history, entry.seed),
+                entry.ending,
+              ),
+            )
+          }
         >
           <span>
             {t(entry.mode)} · {t(entry.kind)}
@@ -476,6 +520,9 @@ export function Table({
           <div key={p} data-active={(winner || turn) === p}>
             <b className={p}>{p}</b>
             <span>
+              {mode === "order" && (
+                <strong>{t(p === "X" ? "orderRole" : "chaosRole")} · </strong>
+              )}
               {names[p]}
               {online && p === seat ? ` (${t("you")})` : ""}
             </span>
@@ -513,7 +560,7 @@ export function Table({
         {online && !ranked && <Invite c={c} />}
         <button
           className="plain"
-          disabled={!history.length}
+          disabled={!history.length && !match.reason}
           onClick={() => show("replay")}
         >
           <History />
@@ -524,7 +571,11 @@ export function Table({
         <Tutorial c={c} mode={mode} close={() => show(null)} />
       )}
       {panel === "replay" && (
-        <Replay c={c} state={state} close={() => show(null)} />
+        <Replay
+          c={c}
+          state={{ ...state, reason: match.reason }}
+          close={() => show(null)}
+        />
       )}
       {panel === "leave" && !disconnected && (
         <Dialog

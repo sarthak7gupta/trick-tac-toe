@@ -1,5 +1,5 @@
 import { ConvexError, type Infer, v } from "convex/values";
-import { initial, type Player, play, type State } from "../src/engine";
+import { fresh, type Player, play, type State } from "../src/engine";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import {
@@ -10,6 +10,7 @@ import {
   query,
 } from "./_generated/server";
 
+import { checkCreation } from "./limits";
 import { roomMode, roomMove } from "./schema";
 
 const credentials = { id: v.string(), token: v.string() };
@@ -39,6 +40,11 @@ async function hashToken(token: string) {
 type Room = Doc<"rooms">;
 type Session = Doc<"roomSessions">;
 
+function roomState(state: State): State {
+  return state.mode === "gomoku" && state.board.length === 81
+    ? { ...state, mode: "gomoku9" }
+    : state;
+}
 async function lookup(ctx: QueryCtx, args: { id: string; token: string }) {
   const id = ctx.db.normalizeId("rooms", args.id);
   if (!id) return null;
@@ -52,7 +58,12 @@ async function lookup(ctx: QueryCtx, args: { id: string; token: string }) {
   const hash = await hashToken(args.token);
   const seat: Player | null =
     hash === session.hashes.X ? "X" : hash === session.hashes.O ? "O" : null;
-  return { room, session, seat, hash };
+  return {
+    room: { ...room, state: roomState(room.state) },
+    session,
+    seat,
+    hash,
+  };
 }
 
 async function member(ctx: QueryCtx, args: { id: string; token: string }) {
@@ -88,8 +99,11 @@ const createArgs = v.object({
 });
 export const create = mutation({
   args: createArgs,
-  handler: async (ctx, args) =>
-    createRoom(ctx, args, await hashToken(args.token), false),
+  handler: async (ctx, args) => {
+    const hash = await hashToken(args.token);
+    await checkCreation(ctx, hash, "casual");
+    return createRoom(ctx, args, hash, false);
+  },
 });
 
 async function createRoom(
@@ -108,7 +122,7 @@ async function createRoom(
     round: 1,
     ready: [],
     score: { X: 0, O: 0 },
-    state: initial(args.mode),
+    state: fresh(args.mode),
   });
   const now = Date.now();
   const sessionId = await ctx.db.insert("roomSessions", {
@@ -141,7 +155,7 @@ export const list = query({
       .take(50);
     return rooms.map(({ _id, state, names, bestOf, turnSeconds }) => ({
       _id,
-      mode: state.mode,
+      mode: roomState(state).mode,
       ...(turnSeconds && { turnSeconds }),
       name: names.X,
       bestOf,
@@ -176,7 +190,8 @@ export const get = query({
       bestOf,
       round,
       ready,
-      lastActive: data.session.lastActive,
+      ...(data.seat && { lastActive: data.session.lastActive }),
+      ...(status === "confirming" && { confirmBy: data.session.expiresAt }),
       privateRoom,
     };
   },
@@ -205,23 +220,49 @@ async function start(
 ) {
   await ctx.db.patch(room._id, {
     names: { ...room.names, O: cleanName(name) },
-    status: "playing",
+    status: room.ranked ? "confirming" : "playing",
     ratings,
-    deadline: await startClock(ctx, room),
+    deadline: room.ranked ? undefined : await startClock(ctx, room),
   });
   await ctx.db.patch(session._id, {
     queued: undefined,
     hashes: { ...session.hashes, O: hash },
     ...presence(session, "O"),
+    // The existing queue wake-up runs within queueTTL and follows this deadline.
+    ...(room.ranked && { expiresAt: Date.now() + queueTTL }),
   });
 }
+
+export const ready = mutation({
+  args: credentials,
+  handler: async (ctx, args) => {
+    const { room, session, seat } = await member(ctx, args);
+    if (!room.ranked || room.status !== "confirming")
+      throw new ConvexError("Match unavailable.");
+    if (room.ready.includes(seat)) return;
+    if (!room.ready.length) {
+      await ctx.db.patch("rooms", room._id, { ready: [seat] });
+      return;
+    }
+    await ctx.db.patch("rooms", room._id, {
+      status: "playing",
+      ready: [],
+      deadline: await startClock(ctx, room),
+    });
+    await ctx.db.patch("roomSessions", session._id, presence(session, seat));
+  },
+});
 
 export const heartbeat = mutation({
   args: credentials,
   handler: async (ctx, args) => {
-    const { session, seat } = await member(ctx, args);
-    if (Date.now() - session.lastActive[seat] >= 5000)
-      await ctx.db.patch(session._id, presence(session, seat));
+    const { room, session, seat } = await member(ctx, args);
+    if (Date.now() - session.lastActive[seat] >= 5000) {
+      const update = presence(session, seat);
+      // Players remain visible to one another without prolonging confirmation.
+      if (room.status === "confirming") update.expiresAt = session.expiresAt;
+      await ctx.db.patch("roomSessions", session._id, update);
+    }
     return Date.now();
   },
 });
@@ -282,7 +323,7 @@ export const rematch = mutation({
         deadline: await startClock(ctx, room),
         reason: undefined,
         status: "playing",
-        state: initial(room.state.mode),
+        state: fresh(room.state.mode),
         score: reset ? { X: 0, O: 0 } : room.score,
       });
     }
@@ -291,22 +332,40 @@ export const rematch = mutation({
 });
 
 async function close(ctx: MutationCtx, session: Session) {
-  if (session.queued) {
-    const profile = await rating(ctx, session.hashes.X);
-    if (profile?.active === session.roomId)
-      await ctx.db.patch(profile._id, { active: undefined });
-  }
+  const room = await ctx.db.get("rooms", session.roomId);
+  if (room?.ranked)
+    for (const hash of Object.values(session.hashes)) {
+      if (!hash) continue;
+      const profile = await rating(ctx, hash);
+      if (profile?.active === session.roomId)
+        await ctx.db.patch(profile._id, { active: undefined });
+    }
   await ctx.db.delete(session.roomId);
   await ctx.db.delete(session._id);
 }
+
+// Safe even when navigation races the other player's final acknowledgement.
+export const cancelSearch = mutation({
+  args: credentials,
+  handler: async (ctx, args) => {
+    const data = await lookup(ctx, args);
+    if (
+      data?.seat &&
+      data.room.ranked &&
+      (data.room.status === "waiting" || data.room.status === "confirming")
+    )
+      await close(ctx, data.session);
+  },
+});
 
 export const leave = mutation({
   args: { ...credentials, waitingOnly: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     const { session, room, seat } = await member(ctx, args);
-    if (args.waitingOnly && room.status !== "waiting")
+    const pending = room.status === "waiting" || room.status === "confirming";
+    if (args.waitingOnly && !pending)
       throw new ConvexError("Match already started.");
-    if (room.ranked && room.status !== "waiting") {
+    if (room.ranked && !pending) {
       if (room.status === "playing") {
         if (room.deadline !== undefined && room.deadline <= Date.now())
           return lose(ctx, room, session, room.state.turn, "timeout");
@@ -323,7 +382,12 @@ export const expireListing = internalMutation({
   args: { sessionId: v.id("roomSessions") },
   handler: async (ctx, { sessionId }) => {
     const session = await ctx.db.get(sessionId);
-    if (!session || session.hashes.O) return;
+    if (!session) return;
+    if (
+      session.hashes.O &&
+      (await ctx.db.get("rooms", session.roomId))?.status !== "confirming"
+    )
+      return;
     if (session.expiresAt <= Date.now()) await close(ctx, session);
     else
       await ctx.scheduler.runAt(
@@ -363,6 +427,9 @@ export const profile = query({
       elo: player?.elo ?? 1200,
       games: player?.games ?? 0,
       active: player?.active,
+      status: player?.active
+        ? (await ctx.db.get("rooms", player.active))?.status
+        : undefined,
     };
   },
 });
@@ -381,6 +448,7 @@ export const findMatch = mutation({
       });
       if (current?.seat) return player.active;
     }
+    await checkCreation(ctx, hash, "ranked");
     const playerId =
       player?._id ??
       (await ctx.db.insert("ratings", { hash, elo: 1200, games: 0 }));
