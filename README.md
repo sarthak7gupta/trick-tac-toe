@@ -1,207 +1,73 @@
 # Trick Tac Toe
 
-A real-time multiplayer Tic Tac Toe game platform with multiple game variants, built with React, Convex, and Vite.
+Play fifteen variations of tic-tac-toe against the computer, pass the device between players, or invite someone to a live Convex room. The interface supports English, Spanish, and French.
 
-## Features
+## Run locally
 
-- 🎮 **7 Game Modes**: Classic, Cover Up, Misère, Notakto, Ultimate, SOS, and Treblecross
-- 🌐 **Internationalization (i18n)**: Support for English, Spanish, and French
-- ♿ **Accessibility (a11y)**: Full keyboard navigation, screen reader support, and ARIA labels
-- 🌙 **Dark Mode**: Toggle between light and dark themes
-- ⚡ **Real-time Multiplayer**: Powered by Convex for instant game state updates
-- 📱 **Responsive Design**: Works on desktop and mobile devices
-- 🎨 **Modern UI**: Beautiful, intuitive interface with smooth animations
-- ✅ **Input Validation**: Client-side validation with Zod schemas
+Use Node.js 22 or newer and pnpm 10.26.2.
 
-## Game Modes
-
-### 1. Classic Tic-Tac-Toe
-
-The traditional 3×3 grid game. Players take turns placing X and O. First to get three in a row wins.
-
-### 2. Cover Up
-
-Each player has 3 pieces of 3 sizes (Small, Medium, Large). Players can place a piece on an empty space or on a strictly smaller piece. Win by getting three pieces of your color in a row.
-
-### 3. Misère (Anti Tic-Tac-Toe)
-
-The opposite of classic: the first player to get three in a row **loses**. Players must avoid completing lines.
-
-### 4. Notakto
-
-Both players place X. The player who completes a line of three Xs **loses**. Strategic play is key to avoid creating lines.
-
-### 5. Ultimate Tic-Tac-Toe
-
-A 3×3 grid of 3×3 boards (81 cells total). Your move determines which small board your opponent must play in next. Win by winning three small boards in a row.
-
-### 6. SOS
-
-An 8×8 grid where players place "S" or "O" symbols. The first player to complete an "SOS" sequence (S-O-S) in any direction (horizontal, vertical, or diagonal) wins immediately.
-
-### 7. Treblecross
-
-A one-dimensional board (15 cells in a vertical line). Both players place X. Win by creating three Xs in a row.
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+ and pnpm installed
-- A Convex account (free tier available)
-
-### Installation
-
-1. Install dependencies:
-```bash
-pnpm install
+```sh
+pnpm install --frozen-lockfile
+pnpm dev --host 127.0.0.1 --port 5174
 ```
 
-2. Set up Convex:
+Computer and pass-and-play games work without a backend. For online rooms, start a local Convex deployment in a separate terminal before starting Vite.
 
-```bash
-pnpm convex dev
+```sh
+CONVEX_AGENT_MODE=anonymous pnpm exec convex dev
 ```
 
-This will:
+The Convex CLI writes the local deployment and VITE_CONVEX_URL to .env.local. Keep both terminals open. Use a separate browser profile or private window for the second player. Loopback invite links work on the same computer only.
 
-- Create a new Convex project (if you don't have one)
-- Generate the Convex client code
-- Start the Convex development server
+## Play
 
-3. Copy the Convex deployment URL from the terminal output and add it to a `.env.local` file:
+Choose a variant using the arrows or scroll the game strip. **How to play** has a guided move and a free practice board. Use Tab to enter the board, arrow keys to move, and Enter or Space to play. Cover Up also supports dragging pieces.
 
-```env
-VITE_CONVEX_URL=your-convex-url-here
+| Mode | Rule |
+| --- | --- |
+| Classic | Connect three on a 3×3 grid. |
+| Quantum | Link two free cells. Closing a cycle places the newest mark on the lower-numbered endpoint and resolves connected links. Simultaneous opposing lines draw. |
+| 3D | Connect three in a layer or across the three stacked grids. |
+| Wild | Either player may choose X or O. Complete three identical marks to win. |
+| Numerical | X places odd digits and O even digits. Use each digit once. Complete a line totaling 15 to win. |
+| Gravity | Drop marks into four columns and connect three. |
+| Vanish | Each player keeps three marks. Placing a fourth removes their oldest. A game without a winner after 60 moves is drawn. |
+| Cover Up | Play an unused piece on an empty cell or over a smaller piece. Connect three visible marks. A blocked player passes automatically. Two blocked players draw. |
+| Four in a Row | Connect four anywhere on a 5×5 board. |
+| Ultimate | Win three small boards in a line. A move points to the next board. If that board is closed, choose freely. |
+| Gomoku | Connect at least five on a 9×9 board. |
+| Misère | Completing your own line loses. |
+| Notakto | Both players place X. Completing a line loses. |
+| SOS | Choose either letter. The first SOS in any straight line wins. |
+| Treblecross | Place X on a 15-cell strip. The first triple wins. |
+
+Easy picks legal moves randomly. Medium evaluates the immediate result. Hard searches the full game tree for Classic, Misère, Notakto and Treblecross, and uses limited-depth search elsewhere. Adaptive starts at Medium and uses your five most recent computer results in that mode. Two more wins than losses select Hard and two more losses select Easy. Best of three is first to two wins. Draws leave both scores unchanged.
+
+Daily puzzles refresh at midnight UTC. Share a solved result without revealing the answer. Replay links carry only moves and mode. Choose a highlighted mistake in Game analysis to see a missed win or an alternative that avoids an immediate loss. The trophy opens device-local achievements, statistics and the last 30 replays. Pass-and-play results are counted from X’s perspective. Clearing site data removes saved games, progress and the browser's room identity.
+
+## Multiplayer
+
+Choose Ultimate and Online to find a ranked opponent. Ranked games have 30-second turns and no rematches. Ratings start at 1200 Elo and use K = 32. Leaving during play forfeits the game. Clearing your browser identity loses access to your rating.
+
+Casual rooms offer no limit or 15, 30, 60 or 120 seconds per turn. The server awards a timed-out round to the opponent. Invite-only rooms stay out of the public lobby. Anyone with a link can claim an open seat or spectate a full match. A random browser token identifies each player. Convex stores its hash separately from the board. Display names can match. Reload the same room link in the same browser profile to reconnect. Both players must agree to a rematch. Leaving explicitly closes the room for both.
+
+Active players send a heartbeat every ten seconds. The interface flags an opponent as disconnected after 30 seconds. Abandoned waiting rooms expire after two minutes and joined rooms after 24 hours without activity. An indexed cleanup runs every minute. Older records in the legacy games table are preserved. In-progress games from the original API cannot be resumed in this version.
+
+## Verification
+
+```sh
+pnpm verify
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
-4. Start the development server:
+The first command runs Biome, TypeScript, Vitest and the production build. The browser suite expects Vite at http://127.0.0.1:5174 and a running Convex backend. Use PLAY_RANKED=1 only on an isolated test backend to include the two-player ranked forfeit test. Set PLAY_URL to override the address or PLAY_OFFLINE=1 to skip multiplayer. Set PLAY_CHANNEL=chrome to use an installed Chrome browser.
 
-```bash
-pnpm dev
+For the installable PWA, run the following commands in separate terminals after building.
+
+```sh
+pnpm preview --host 127.0.0.1 --port 5196 --strictPort
+PLAY_URL=http://127.0.0.1:5196 PLAY_PWA=1 pnpm test:e2e
 ```
 
-5. Open your browser to `http://localhost:5173`
-
-## How to Play
-
-1. Enter your name to start
-2. Select a game mode from the dropdown
-3. Create a new game or join an available game
-4. Wait for another player to join (if you created the game)
-5. Play according to the rules of your selected game mode
-6. The game automatically detects wins, losses, and ties
-
-## Project Structure
-
-```text
-├── convex/              # Convex backend functions
-│   ├── schema.ts        # Database schema
-│   ├── games.ts         # Game mutations and queries
-│   └── scheduled.ts     # Scheduled functions (cleanup)
-├── src/
-│   ├── components/      # React components
-│   │   ├── Board.tsx           # Classic game board
-│   │   ├── CoverUpBoard.tsx    # Cover Up game board
-│   │   ├── UltimateBoard.tsx  # Ultimate Tic-Tac-Toe board
-│   │   ├── SOSBoard.tsx        # SOS game board
-│   │   ├── TreblecrossBoard.tsx # Treblecross board
-│   │   ├── PieceSelector.tsx   # Piece selector for Cover Up
-│   │   ├── SymbolSelector.tsx  # Symbol selector for SOS
-│   │   ├── Game.tsx            # Main game component
-│   │   ├── Lobby.tsx           # Game lobby
-│   │   ├── Modal.tsx           # Modal dialogs
-│   │   └── ...
-│   ├── i18n/           # Internationalization
-│   │   ├── config.ts
-│   │   └── locales/
-│   │       ├── en.json
-│   │       ├── es.json
-│   │       └── fr.json
-│   ├── schemas/        # Zod validation schemas
-│   │   └── game.ts
-│   ├── App.tsx         # Main app component
-│   ├── main.tsx        # Entry point
-│   └── index.css       # Styles
-└── package.json
-```
-
-## Scripts
-
-- `pnpm dev` - Start Vite development server
-- `pnpm build` - Build for production
-- `pnpm preview` - Preview production build
-- `pnpm convex:dev` - Start Convex development server
-- `pnpm convex:deploy` - Deploy Convex functions
-- `pnpm lint` - Lint code with Biome
-- `pnpm lint:fix` - Lint and auto-fix issues
-- `pnpm format` - Format code with Biome
-- `pnpm check` - Check formatting, linting, and import sorting
-- `pnpm check:fix` - Check and auto-fix all issues
-
-## Pre-commit Hooks
-
-A pre-commit hook automatically runs `pnpm check` before each commit to ensure:
-- Code is properly formatted
-- No linting errors
-- Imports are organized
-
-If the check fails, the commit will be blocked. Fix issues manually with `pnpm check:fix` or `pnpm format`.
-
-## CI/CD
-
-GitHub Actions workflow automatically checks linting and formatting on:
-- Push to `main` or `master` branch
-- Pull requests to `main` or `master` branch
-
-The workflow runs `pnpm check` to ensure code quality and consistency.
-
-## Technologies
-
-- **React** - UI framework
-- **Convex** - Backend-as-a-Service for real-time data
-- **Vite** - Build tool and dev server
-- **TypeScript** - Type safety
-- **Zod** - Schema validation
-- **i18next** - Internationalization
-- **React i18next** - React bindings for i18next
-- **Biome** - Fast linter and formatter
-
-## Features in Detail
-
-### Accessibility
-
-- Full keyboard navigation support
-- Screen reader announcements via live regions
-- ARIA labels and roles throughout
-- Skip links for keyboard users
-- Focus management
-
-### Internationalization
-
-- English (en)
-- Spanish (es)
-- French (fr)
-- Automatic language detection
-- Language switcher in UI
-
-### Game Management
-
-- Automatic cleanup of waiting games (5 minutes)
-- Real-time game state updates
-- Player activity tracking
-- Opponent disconnect detection
-
-### UI/UX
-
-- Dark mode toggle
-- Responsive design
-- Smooth animations
-- Visual feedback for valid moves
-- Drag and drop for Cover Up mode
-- Highlighted winning cells
-- Game type remembered in localStorage
-
-## License
-
-MIT License - see [LICENSE](LICENSE) file for details.
+Open the production preview online once so the service worker caches the app. Offline play supports local games, AI, daily puzzles, and saved replays. Production hosting requires HTTPS for service workers and a reachable Convex deployment configured at build time.

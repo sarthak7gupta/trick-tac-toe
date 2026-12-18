@@ -1,0 +1,379 @@
+.pf-root {
+  --pf-tone: var(--x);
+  --pf-edge: color-mix(in srgb, var(--ink) 18%, var(--card));
+  --pf-glint: #fff9;
+  --pf-depth: 3px;
+  --pf-gap: clamp(5px, 1.2vmin, 10px);
+  --pf-radius: clamp(10px, 2vmin, 18px);
+  --pf-width: clamp(258px, 55svh, 438px);
+  color: var(--ink);
+  width: min(100%, var(--pf-width));
+  margin-inline: auto;
+  padding-bottom: var(--pf-depth);
+  user-select: none;
+}
+[data-theme="dark"] .pf-root {
+  --pf-glint: #ffffff14;
+  --pf-edge: #0006;
+}
+.pf-root[data-player="O"] {
+  --pf-tone: var(--o);
+}
+.pf-root[data-dense] {
+  --pf-width: clamp(288px, 60svh, 510px);
+  --pf-depth: 1px;
+  --pf-gap: clamp(3px, 0.65vmin, 5px);
+  --pf-radius: clamp(4px, 1vmin, 8px);
+}
+.pf-root[data-mode="coverup"],
+.pf-root[data-mode="sos"] {
+  --pf-width: clamp(268px, 48svh, 410px);
+}
+.pf-board,
+.pf-mini {
+  display: grid;
+  grid-template-columns: repeat(var(--pf-n), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  aspect-ratio: 1;
+  gap: var(--pf-gap);
+}
+.pf-root[data-mode="treblecross"] {
+  --pf-width: clamp(64px, 11svh, 96px);
+  --pf-radius: 7px;
+  --pf-gap: 4px;
+  --pf-depth: 1px;
+}
+.pf-root[data-mode="treblecross"] .pf-board {
+  aspect-ratio: auto;
+  height: clamp(424px, 60svh, 600px);
+}
+.pf-cell,
+.pf-option {
+  appearance: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius);
+  color: inherit;
+  font: inherit;
+  background:
+    linear-gradient(145deg, var(--pf-glint), transparent 65%), var(--card);
+  box-shadow:
+    inset 0 1px var(--pf-glint),
+    0 var(--pf-depth) var(--pf-edge),
+    0 calc(var(--pf-depth) + 2px) 6px #2615020a;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.pf-cell[aria-disabled="true"] {
+  cursor: default;
+}
+.pf-stamp,
+.pf-result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.pf-mark {
+  width: 74%;
+  height: 74%;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 12;
+  fill: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.pf-root .pf-mark {
+  color: var(--x);
+}
+.pf-root .pf-mark[data-mark="O"] {
+  color: var(--o);
+}
+.pf-mark[data-size="S"] {
+  width: 38%;
+  height: 38%;
+}
+.pf-mark[data-size="M"] {
+  width: 57%;
+  height: 57%;
+}
+.pf-mark[data-size="L"] {
+  width: 81%;
+  height: 81%;
+}
+.pf-cell:nth-child(3n + 1) .pf-mark {
+  rotate: -3deg;
+}
+.pf-cell:nth-child(4n + 2) .pf-mark {
+  rotate: 4deg;
+}
+.pf-cell[data-last]::after {
+  content: "";
+  position: absolute;
+  right: 7%;
+  bottom: 7%;
+  width: 9%;
+  min-width: 4px;
+  max-width: 9px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.pf-cell[data-target],
+.pf-option[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--pf-tone) 11%, var(--card));
+}
+.pf-cell[data-line],
+.pf-mini[data-line] {
+  background: color-mix(in srgb, #efb932 36%, var(--card));
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    0 var(--pf-depth) var(--pf-edge);
+}
+.pf-cell[data-fade],
+.pf-note i {
+  border: 2px dashed var(--ink);
+}
+.pf-cell[data-fade] .pf-mark {
+  stroke-dasharray: 15 9;
+  stroke-width: 9;
+}
+.pf-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  margin-top: 14px;
+  min-height: 1.5em;
+}
+.pf-note i {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+.pf-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.pf-mini {
+  position: relative;
+  padding: 3px;
+  gap: 2px;
+  border-radius: calc(var(--pf-radius) + 3px);
+  background: var(--border);
+}
+.pf-mini[data-active] {
+  outline: 2px solid var(--ink);
+  background: var(--ink);
+}
+.pf-mini[data-closed]:not(:has(:focus-visible))
+  .pf-cell:not([data-line], [data-last]) {
+  opacity: 0.28;
+}
+.pf-mini[data-closed]:has(:focus-visible) .pf-result {
+  visibility: hidden;
+}
+.pf-result {
+  font-size: 2rem;
+  font-weight: 800;
+  border-radius: inherit;
+}
+.pf-result .pf-mark {
+  filter: drop-shadow(0 2px 0 var(--paper));
+  width: 66%;
+  height: 66%;
+}
+.pf-options {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.pf-options legend {
+  margin: 0 auto 7px;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pf-choices {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.pf-option {
+  flex: 1;
+  max-width: 96px;
+  border-radius: 10px;
+  min-height: 44px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  grid-template-rows: 36px;
+  align-content: center;
+  padding-bottom: 4px;
+}
+.pf-option b {
+  font-variant-numeric: tabular-nums;
+}
+.pf-option[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.pf-option:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pf-root[data-mode="coverup"] .pf-option:enabled {
+  touch-action: none;
+  cursor: grab;
+}
+.pf-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  transform: translate(-50%, -58%);
+  filter: drop-shadow(0 5px 4px #241d1733);
+}
+.pf-cell:focus-visible,
+.pf-option:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+@media (hover: hover) {
+  .pf-cell[aria-disabled="false"]:hover,
+  .pf-option:enabled:hover {
+    border-color: var(--ink);
+    background-color: color-mix(in srgb, var(--ink) 6%, var(--card));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf-cell,
+  .pf-option {
+    transition:
+      transform 120ms ease,
+      background-color 140ms,
+      border-color 140ms;
+  }
+  .pf-cell[aria-disabled="false"]:active,
+  .pf-option:enabled:active {
+    transform: translateY(var(--pf-depth)) scale(0.97);
+  }
+  .pf-cell[data-last] .pf-stamp {
+    animation: pf-press 240ms ease-out;
+  }
+  @keyframes pf-press {
+    0% {
+      opacity: 0;
+      transform: scale(1.18) rotate(-6deg);
+    }
+    55% {
+      opacity: 1;
+      transform: scale(0.93);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+}
+@media (forced-colors: active) {
+  .pf-option[aria-pressed="true"],
+  .pf-cell[data-line],
+  .pf-mini[data-active] {
+    border: 3px double Highlight;
+  }
+  .pf-cell[data-last]::after {
+    background: CanvasText;
+  }
+}
+
+.pf-root:is(
+    [data-mode="numerical"],
+    [data-mode="wild"],
+    [data-mode="quantum"]
+  ) {
+  --pf-width: clamp(268px, 48svh, 410px);
+}
+.pf-root[data-mode="cube"] {
+  --pf-width: 620px;
+  container-type: inline-size;
+}
+.pf-root[data-mode="cube"] .pf-board {
+  aspect-ratio: auto;
+}
+.pf-layer {
+  min-width: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.pf-layer .pf-mini {
+  margin-top: 6px;
+  background: color-mix(in srgb, var(--ink) 30%, var(--card));
+}
+@container (max-width: 320px) {
+  .pf-root[data-mode="cube"][data-dense] .pf-board {
+    padding: 3px;
+  }
+  .pf-layer .pf-mini {
+    padding: 1px;
+  }
+}
+.pf-prompt {
+  min-height: 2.8em;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 0.9rem;
+}
+.pf-root[data-mode="numerical"] .pf-option {
+  max-width: 55px;
+  padding: 0;
+  font: 600 1.5rem var(--display);
+}
+.pf-root:is([data-mode="quantum"], [data-mode="numerical"]) .pf-cell {
+  container-type: inline-size;
+}
+.pf-digit {
+  font: 600 66cqi / 1 var(--display);
+}
+.pf-links {
+  position: absolute;
+  inset: 4%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-content: center;
+  gap: 2cqi;
+  font: 600 18cqi / 1.1 var(--display);
+}
+.pf-links b:only-child {
+  grid-column: span 2;
+  font-size: 33cqi;
+}
+.pf-root [data-owner="X"] {
+  color: color-mix(in srgb, var(--x) 75%, var(--ink));
+}
+.pf-root [data-owner="O"] {
+  color: color-mix(in srgb, var(--o) 80%, var(--ink));
+}
+.pf-root[data-mode="quantum"] .pf-cell[data-target] {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}

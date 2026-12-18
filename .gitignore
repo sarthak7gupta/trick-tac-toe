@@ -26,4 +26,7 @@ dist-ssr
 
 # Convex
 .convex
-convex/_generated
+
+*.tsbuildinfo
+test-results/
+playwright-report/

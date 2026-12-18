@@ -1,7 +1,74 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { modes } from "../src/engine";
+
+export const roomMode = v.union(...modes.map((mode) => v.literal(mode)));
+const player = v.union(v.literal("X"), v.literal("O"));
+const winner = v.union(player, v.literal("tie"), v.null());
+const size = v.union(v.literal("S"), v.literal("M"), v.literal("L"));
+const pieces = v.object({ S: v.number(), M: v.number(), L: v.number() });
+export const roomMove = v.object({
+  position: v.number(),
+  digit: v.optional(v.number()),
+  second: v.optional(v.number()),
+  size: v.optional(size),
+  symbol: v.optional(v.union(v.literal("S"), player)),
+});
+const pair = v.object({ X: v.number(), O: v.number() });
+
 export default defineSchema({
+  ratings: defineTable({
+    hash: v.string(),
+    elo: v.number(),
+    games: v.number(),
+    active: v.optional(v.id("rooms")),
+  }).index("by_hash", ["hash"]),
+  rooms: defineTable({
+    ranked: v.optional(v.boolean()),
+    ratings: v.optional(pair),
+    deltaX: v.optional(v.number()),
+    turnSeconds: v.optional(v.number()),
+    deadline: v.optional(v.number()),
+    reason: v.optional(v.union(v.literal("timeout"), v.literal("forfeit"))),
+    privateRoom: v.boolean(),
+    bestOf: v.union(v.literal(1), v.literal(3)),
+    names: v.object({ X: v.string(), O: v.union(v.string(), v.null()) }),
+    status: v.union(
+      v.literal("waiting"),
+      v.literal("playing"),
+      v.literal("finished"),
+    ),
+    score: pair,
+    round: v.number(),
+    ready: v.array(player),
+    state: v.object({
+      mode: roomMode,
+      board: v.array(v.union(v.null(), v.string(), v.object({ player, size }))),
+      turn: player,
+      winner,
+      line: v.array(v.number()),
+      pieces: v.object({ X: pieces, O: pieces }),
+      next: v.union(v.number(), v.null()),
+      small: v.array(winner),
+      links: v.optional(v.array(roomMove)),
+      collapse: v.optional(v.number()),
+      history: v.array(roomMove),
+    }),
+  }).index("lobby", ["privateRoom", "status"]),
+  // Presence updates must not invalidate every public lobby subscription.
+  roomSessions: defineTable({
+    queued: v.optional(v.boolean()),
+    roomId: v.id("rooms"),
+    hashes: v.object({ X: v.string(), O: v.union(v.string(), v.null()) }),
+    lastActive: pair,
+    expiresAt: v.number(),
+  })
+    .index("queue", ["queued", "expiresAt"])
+    .index("by_room", ["roomId"])
+    .index("by_expiry", ["expiresAt"]),
+
+  // Keep existing deployments' legacy records intact. New matches only use rooms.
   games: defineTable({
     gameType: v.union(
       v.literal("classic"),

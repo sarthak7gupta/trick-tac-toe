@@ -8,9 +8,8 @@
  * @module
  */
 
-import type * as coverup from "../coverup.js";
-import type * as games from "../games.js";
-import type * as scheduled from "../scheduled.js";
+import type * as crons from "../crons.js";
+import type * as rooms from "../rooms.js";
 
 import type {
   ApiFromModules,
@@ -19,9 +18,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  coverup: typeof coverup;
-  games: typeof games;
-  scheduled: typeof scheduled;
+  crons: typeof crons;
+  rooms: typeof rooms;
 }>;
 
 /**

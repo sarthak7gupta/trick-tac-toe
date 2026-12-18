@@ -1,0 +1,40 @@
+.turn-setting,
+.online-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-weight: 800;
+}
+.turn-setting select,
+.ranked-search .plain {
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 0.5rem 0.8rem;
+  border-radius: 12px;
+}
+.ranked-search .plain {
+  background: var(--wash);
+  flex-wrap: wrap;
+}
+.ranked-search small {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
+.online-info {
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.online-info [role="timer"] {
+  min-width: 4em;
+  background: var(--wash);
+  border-radius: 1rem;
+  padding: 0.2rem 0.65rem;
+}
+.online-info .clock-low {
+  background: var(--accent);
+  color: #203437;
+}

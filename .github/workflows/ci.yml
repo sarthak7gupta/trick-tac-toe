@@ -7,8 +7,8 @@ on:
     branches: [main, master]
 
 jobs:
-  lint-and-format:
-    name: Lint and Format Check
+  verify:
+    name: Verify application
     runs-on: ubuntu-latest
 
     steps:
@@ -23,11 +23,26 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "pnpm"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check formatting and linting
-        run: pnpm check
+      - name: Check formatting, types, tests and production build
+        run: pnpm verify
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Check local play and offline reloads
+        env:
+          PLAY_OFFLINE: "1"
+          PLAY_PWA: "1"
+          PLAY_URL: http://127.0.0.1:5196
+        run: |
+          pnpm preview --host 127.0.0.1 --port 5196 --strictPort &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent "$PLAY_URL" > /dev/null
+          pnpm test:e2e
