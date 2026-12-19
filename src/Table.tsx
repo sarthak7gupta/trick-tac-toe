@@ -510,11 +510,7 @@ export function Table({
         </button>
       </div>
       <div className="topline">
-        {t(mode)}{" "}
-        {match.adaptive && kind === "ai"
-          ? `· ${t("adaptive")} · ${t(match.difficulty)}`
-          : ""}{" "}
-        · {t("round")} {round}
+        {t(mode)} · {t("round")} {round}
         {bestOf === 3 ? ` · ${t("best")}` : ""}
         {!seat ? ` · ${t("spectator")}` : ""}
       </div>
@@ -528,6 +524,12 @@ export function Table({
                 <strong>{t(p === "X" ? "orderRole" : "chaosRole")} · </strong>
               )}
               {names[p]}
+              {kind === "ai" && p !== seat && (
+                <small className="bot-level">
+                  {match.adaptive && t("adaptive") + " · "}
+                  {t(match.difficulty)}
+                </small>
+              )}
               {online && p === seat ? ` (${t("you")})` : ""}
             </span>
             {bestOf === 3 && <strong>{score[p]}</strong>}

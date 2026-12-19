@@ -1031,3 +1031,10 @@ small {
   flex-shrink: 1;
   max-width: calc(100% - 98px);
 }
+.players .bot-level {
+  font:
+    800 13px / 1.25 "Nunito Variable",
+    sans-serif;
+  color: var(--muted);
+  white-space: normal;
+}
