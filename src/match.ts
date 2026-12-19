@@ -20,6 +20,7 @@ export type Match = {
   kind: "ai" | "local" | "online";
   difficulty: Difficulty;
   adaptive?: boolean;
+  usedLowerLevel?: boolean;
   humanSeat?: Player;
   bestOf: 1 | 3;
   score: Record<Player, number>;
@@ -29,7 +30,11 @@ export function advance(match: Match, move: Move): Match {
   const state = play(match.state, move);
   const score = { ...match.score };
   if (state.winner && state.winner !== "tie") score[state.winner]++;
-  return { ...match, state, score };
+  const lower =
+    match.kind === "ai" &&
+    match.state.turn !== (match.humanSeat ?? "X") &&
+    match.difficulty !== "hard";
+  return { ...match, state, score, ...(lower ? { usedLowerLevel: true } : {}) };
 }
 export function seriesOver({ score, bestOf }: Match) {
   return Math.max(score.X, score.O) >= Math.ceil(bestOf / 2);
@@ -37,6 +42,7 @@ export function seriesOver({ score, bestOf }: Match) {
 export function restart(match: Match): Match {
   return {
     ...match,
+    usedLowerLevel: false,
     state: fresh(match.state.mode),
     round: match.round + 1,
     score:
@@ -141,7 +147,10 @@ export function record(
     variants: [...new Set([...stats.variants, state.mode])],
     expert:
       stats.expert ||
-      (kind === "ai" && difficulty === "hard" && outcome === "wins"),
+      (kind === "ai" &&
+        difficulty === "hard" &&
+        !match.usedLowerLevel &&
+        outcome === "wins"),
     recent: [entry, ...stats.recent].slice(0, 30),
   };
 }

@@ -344,6 +344,16 @@ export default function Studio() {
               key={match.id + match.round}
               c={c}
               match={match}
+              changeLevel={(level) =>
+                set({
+                  ...match,
+                  adaptive: level === "adaptive",
+                  difficulty:
+                    level === "adaptive"
+                      ? adapt(read("stats", stats), match.state.mode)
+                      : level,
+                })
+              }
               sound={sound}
               seat={seat}
               complete={complete}

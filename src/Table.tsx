@@ -410,6 +410,7 @@ export function Share({
 type Props = {
   c: Text;
   match: Match;
+  changeLevel?: (level: Match["difficulty"] | "adaptive") => void;
   names: Record<Player, string>;
   seat: Player | null;
   sound: boolean;
@@ -426,6 +427,7 @@ type Props = {
 export function Table({
   c,
   match,
+  changeLevel,
   names,
   seat,
   sound,
@@ -524,12 +526,36 @@ export function Table({
                 <strong>{t(p === "X" ? "orderRole" : "chaosRole")} · </strong>
               )}
               {names[p]}
-              {kind === "ai" && p !== seat && (
-                <small className="bot-level">
-                  {match.adaptive && t("adaptive") + " · "}
-                  {t(match.difficulty)}
-                </small>
-              )}
+              {kind === "ai" &&
+                p !== seat &&
+                (winner || !changeLevel ? (
+                  <small className="bot-level">
+                    {match.adaptive && `${t("adaptive")} · `}
+                    {t(match.difficulty)}
+                  </small>
+                ) : (
+                  <select
+                    className="bot-level"
+                    aria-label={t("difficulty")}
+                    value={match.adaptive ? "adaptive" : match.difficulty}
+                    onChange={(e) =>
+                      changeLevel(
+                        e.target.value as Match["difficulty"] | "adaptive",
+                      )
+                    }
+                  >
+                    {(["easy", "medium", "hard", "adaptive"] as const).map(
+                      (level) => (
+                        <option key={level} value={level}>
+                          {t(level)}
+                          {level === "adaptive" &&
+                            match.adaptive &&
+                            ` · ${t(match.difficulty)}`}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                ))}
               {online && p === seat ? ` (${t("you")})` : ""}
             </span>
             {bestOf === 3 && <strong>{score[p]}</strong>}

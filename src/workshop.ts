@@ -1,3 +1,4 @@
+import type { Difficulty } from "./match";
 export type Seat = "X" | "O";
 type Piece = { owner: Seat; mark: Seat | "S"; born: number };
 export const directions = ["↓", "←", "↑", "→"] as const;
@@ -274,7 +275,22 @@ export function move(
 }
 export const turnCap = (r: Rules) => Math.max(60, r.width * r.height * 2);
 
-export function computer(s: Round, seat = s.turn) {
+export function computer(
+  s: Round,
+  seat = s.turn,
+  difficulty: Difficulty = "hard",
+) {
+  if (
+    difficulty === "easy" ||
+    (difficulty === "medium" && Math.random() < 0.3)
+  ) {
+    const moves = choices(s);
+    return {
+      p: moves[Math.floor(Math.random() * moves.length)],
+      letter:
+        s.rules.sos && Math.random() < 0.5 ? ("O" as const) : ("S" as const),
+    };
+  }
   let best = -Infinity;
   let pick = { p: "", letter: "S" as "S" | "O" };
   const letters: ("S" | "O")[] = s.rules.sos ? ["S", "O"] : ["S"];

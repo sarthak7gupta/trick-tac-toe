@@ -58,3 +58,23 @@ it.each(modes)("demonstrates a legal %s move", (mode) => {
     expect(result.winner).toBeNull();
   else expect(result.winner).toBe(state.turn);
 });
+
+it("only awards Beat Hard for a complete hard round", () => {
+  const game: Match = {
+    state: initial("classic"),
+    id: "mixed",
+    difficulty: "easy",
+    kind: "ai",
+    round: 1,
+    score: { X: 0, O: 0 },
+    bestOf: 1,
+  };
+  const opening = advance(advance(game, { position: 0 }), { position: 3 });
+  const win = [1, 4, 2].reduce<Match>(
+    (s, position) => advance(s, { position }),
+    { ...opening, difficulty: "hard" },
+  );
+  expect(win.state.winner).toBe("X");
+  expect(record(blank, win, "X", 1).expert).toBe(false);
+  expect(restart(win).usedLowerLevel).toBe(false);
+});

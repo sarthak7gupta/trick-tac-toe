@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Copy } from "./copy";
+import type { Difficulty } from "./match";
 import { loadWorkshop, type Play, saveSession, useBoardKeys } from "./session";
+import { useSaved } from "./store";
 import {
   begin,
   type computer,
@@ -35,6 +37,23 @@ function Session({ c, home, game }: Props) {
   const [rules, setRules] = useState(() => saved?.rules ?? preset(game));
   const [round, setRound] = useState<Round | undefined>(saved?.round);
   const [moves, setMoves] = useState<Play[]>(saved?.moves ?? []);
+  const [difficulty, setDifficulty] = useSaved<Difficulty>(
+    `workshopLevel-${game}`,
+    "hard",
+  );
+  const levelControl = (
+    <select
+      aria-label={t("difficulty")}
+      value={difficulty}
+      onChange={(e) => setDifficulty(e.target.value as Difficulty)}
+    >
+      {(["easy", "medium", "hard"] as const).map((d) => (
+        <option key={d} value={d}>
+          {t(d)}
+        </option>
+      ))}
+    </select>
+  );
   const [bot, setBot] = useState<Seat | undefined>(saved?.bot);
   const [letter, setLetter] = useState<"S" | "O">(saved?.letter ?? "S");
   const [secret, setSecret] = useState(saved?.secret ?? "");
@@ -162,7 +181,7 @@ function Session({ c, home, game }: Props) {
             setOrigin([x - 4, y - 4]);
           }
         };
-        worker.postMessage({ round, bot });
+        worker.postMessage({ round, bot, difficulty });
       } catch {
         setFailed(true);
       }
@@ -171,7 +190,17 @@ function Session({ c, home, game }: Props) {
       clearTimeout(id);
       worker?.terminate();
     };
-  }, [round, bot, thinking, secret, sudden, infinite, phantom, failed]);
+  }, [
+    round,
+    bot,
+    difficulty,
+    thinking,
+    secret,
+    sudden,
+    infinite,
+    phantom,
+    failed,
+  ]);
   function choose(p: string) {
     if (!round) {
       if (rules.opening && p === key(Math.floor(w / 2), Math.floor(h / 2)))
@@ -393,6 +422,11 @@ function Session({ c, home, game }: Props) {
               </button>
             ))}
           </div>
+          {bot && (
+            <div className="wk-row">
+              {t("difficulty")} {levelControl}
+            </div>
+          )}
           {custom && (
             <>
               <div className="wk-row">
@@ -528,7 +562,7 @@ function Session({ c, home, game }: Props) {
             </h3>
             {bot && (
               <span>
-                {t("ai")} · {bot}
+                {t("ai")} · {bot} {end ? t(difficulty) : levelControl}
               </span>
             )}
             {gravity >= 0 && (

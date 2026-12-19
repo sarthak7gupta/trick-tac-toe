@@ -1038,3 +1038,14 @@ small {
   color: var(--muted);
   white-space: normal;
 }
+.players select.bot-level {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  text-align: center;
+  color: var(--o);
+  min-height: 24px;
+}
+.players span:has(select:focus-visible) {
+  overflow: visible;
+}
