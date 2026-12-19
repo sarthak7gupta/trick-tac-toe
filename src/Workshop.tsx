@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Copy } from "./copy";
 import type { Difficulty } from "./match";
+import { NextGames } from "./NextGames";
 import { loadWorkshop, type Play, saveSession, useBoardKeys } from "./session";
 import { useSaved } from "./store";
 import {
@@ -708,6 +709,7 @@ function Session({ c, home, game }: Props) {
         )
       )}
       <div role="status">{notice}</div>
+      {end && <NextGames c={c} id={game} standardOnly={!!bot} />}
     </section>
   );
 }

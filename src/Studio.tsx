@@ -15,7 +15,8 @@ import { arcadeGame } from "./arcade";
 import { ContinueGames } from "./ContinueGames";
 import { type Copy, copy, type Lang } from "./copy";
 import { Design, type Style, styles } from "./design";
-import { bot, legal, type Player, play } from "./engine";
+import { bot, legal, type Mode, modes, type Player, play } from "./engine";
+import { remember } from "./Library";
 import {
   adapt,
   advance,
@@ -26,13 +27,20 @@ import {
   restart,
   seriesOver,
 } from "./match";
+import { NextGame } from "./NextGames";
 import { RankedStatus, Room } from "./Online";
 import { Party } from "./Party.tsx";
 import Playfield from "./Playfield";
 import { decodeReplay } from "./review";
 import { Shelf } from "./Shelf";
 import { chime, unlock } from "./sound";
-import { read, retryStorage, useSaved, useStorageWarning } from "./store";
+import {
+  read,
+  retryStorage,
+  useSaved,
+  useStorageWarning,
+  write,
+} from "./store";
 import { Dialog, Profile, Replay, Share, Table } from "./Table";
 import { Workshop } from "./Workshop.tsx";
 import "@fontsource-variable/fredoka";
@@ -260,7 +268,28 @@ export default function Studio() {
   }
   function home() {
     if (room) location.hash = "";
-    else if (match) {
+    else pause();
+  }
+  const [recommended, recommend] = useState(false);
+  useEffect(() => {
+    if (recommended) recommend(false);
+  }, [recommended]);
+  function next(id: string) {
+    pause();
+    if (room || lab) location.hash = "";
+    setRoom(null);
+    setLab("");
+    if (modes.includes(id as Mode)) {
+      write("mode", id);
+      openExtra(undefined);
+      recommend(true);
+    } else {
+      remember(id);
+      openExtra(id);
+    }
+  }
+  function pause() {
+    if (match) {
       if (
         (!match.state.winner && match.state.history.length > 0) ||
         (match.bestOf === 3 &&
@@ -283,273 +312,285 @@ export default function Studio() {
   }
   return (
     <Design.Provider value={design}>
-      <div
-        className="shell"
-        onPointerDownCapture={activate}
-        onClickCapture={design === "tiles" ? release : undefined}
-        onKeyDownCapture={activate}
-      >
-        <button
-          className="skip"
-          onClick={(e) => {
-            e.preventDefault();
-            document.getElementById("main")?.focus();
-          }}
+      <NextGame.Provider value={next}>
+        <div
+          className="shell"
+          onPointerDownCapture={activate}
+          onClickCapture={design === "tiles" ? release : undefined}
+          onKeyDownCapture={activate}
         >
-          {t("skip")}
-        </button>
-        <header>
-          <div className="brand">
-            <img src={logo} alt="" />
-            Trick Tac Toe
-          </div>
-          <nav>
-            <button
-              className="plain daily"
-              aria-label={t("daily")}
-              onClick={() => show("daily")}
-            >
-              <CalendarDays />
-              <span>{t("daily")}</span>
-              {stats.lastPuzzle === day && "✓"}
-            </button>
-            <button
-              className="icon"
-              aria-label={t("stats")}
-              title={t("stats")}
-              onClick={() => show("stats")}
-            >
-              <Trophy />
-            </button>
-            <button
-              className="icon"
-              aria-label={t("settings")}
-              title={t("settings")}
-              aria-haspopup="dialog"
-              onClick={() => show("settings")}
-            >
-              <Settings />
-            </button>
-          </nav>
-        </header>
-        <main id="main" tabIndex={-1}>
-          {storageWarning && (
-            <aside className="save-warning" role="alert">
-              {t("storageWarning")}
-              <button className="plain" onClick={retryStorage}>
-                {t("retry")}
-              </button>
-            </aside>
-          )}
-          <RankedStatus c={c} room={room} />
-          {room ? (
-            <Room
-              key={room}
-              c={c}
-              id={room}
-              home={home}
-              complete={complete}
-              sound={sound}
-            />
-          ) : arcadeEntry ? (
-            <ArcadeRoom
-              key={lab || extra}
-              c={c}
-              game={arcadeEntry}
-              home={() => {
-                openExtra(undefined);
-                if (lab) location.hash = "";
-              }}
-            />
-          ) : match ? (
-            <Table
-              key={match.id + match.round}
-              c={c}
-              match={match}
-              changeLevel={(level) =>
-                set({
-                  ...match,
-                  adaptive: level === "adaptive",
-                  difficulty:
-                    level === "adaptive"
-                      ? adapt(read("stats", stats), match.state.mode)
-                      : level,
-                })
-              }
-              sound={sound}
-              seat={seat}
-              complete={complete}
-              names={
-                match.kind === "ai"
-                  ? {
-                      X: t(seat === "X" ? "you" : "ai"),
-                      O: t(seat === "O" ? "you" : "ai"),
-                    }
-                  : { X: `${t("player")} 1`, O: `${t("player")} 2` }
-              }
-              leave={home}
-              move={(move) => set(advance(match, move))}
-              rematch={() =>
-                set({
-                  ...restart(match),
-                  difficulty: match.adaptive
-                    ? adapt(read("stats", stats), match.state.mode)
-                    : match.difficulty,
-                })
-              }
-            />
-          ) : extra ? (
-            ["custom", "infinite", "amoeba", "phantom", "sudden"].includes(
-              extra,
-            ) ? (
-              <Workshop c={c} game={extra} home={() => openExtra(undefined)} />
-            ) : (
-              <Party c={c} game={extra} home={() => openExtra(undefined)} />
-            )
-          ) : (
-            <>
-              <ContinueGames
-                c={c}
-                games={paused.games}
-                open={openExtra}
-                resume={resume}
-                discard={discard}
-              />
-              <Shelf open={openExtra} c={c} start={start} />
-              {replacement && (
-                <Dialog
-                  c={c}
-                  title={t("replaceGame")}
-                  close={() => requestReplace(undefined)}
-                >
-                  <p>
-                    {t(replacement.state.mode)} · {t(replacement.kind)}
-                  </p>
-                  <div className="row foot">
-                    <button
-                      className="plain"
-                      onClick={() => requestReplace(undefined)}
-                    >
-                      {t("cancel")}
-                    </button>
-                    <button
-                      className="primary"
-                      onClick={() => resume(replacement)}
-                    >
-                      {t("replace")}
-                    </button>
-                  </div>
-                </Dialog>
-              )}
-            </>
-          )}
-        </main>
-        {shared && (
-          <Replay
-            key={location.hash}
-            state={shared}
-            c={c}
-            close={() => {
-              location.hash = "";
-            }}
-          />
-        )}
-        {shared === null && (
-          <Dialog
-            title={t("invalid")}
-            c={c}
-            close={() => {
-              location.hash = "";
+          <button
+            className="skip"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById("main")?.focus();
             }}
           >
-            <button
-              className="primary full"
-              onClick={() => {
+            {t("skip")}
+          </button>
+          <header>
+            <div className="brand">
+              <img src={logo} alt="" />
+              Trick Tac Toe
+            </div>
+            <nav>
+              <button
+                className="plain daily"
+                aria-label={t("daily")}
+                onClick={() => show("daily")}
+              >
+                <CalendarDays />
+                <span>{t("daily")}</span>
+                {stats.lastPuzzle === day && "✓"}
+              </button>
+              <button
+                className="icon"
+                aria-label={t("stats")}
+                title={t("stats")}
+                onClick={() => show("stats")}
+              >
+                <Trophy />
+              </button>
+              <button
+                className="icon"
+                aria-label={t("settings")}
+                title={t("settings")}
+                aria-haspopup="dialog"
+                onClick={() => show("settings")}
+              >
+                <Settings />
+              </button>
+            </nav>
+          </header>
+          <main id="main" tabIndex={-1}>
+            {storageWarning && (
+              <aside className="save-warning" role="alert">
+                {t("storageWarning")}
+                <button className="plain" onClick={retryStorage}>
+                  {t("retry")}
+                </button>
+              </aside>
+            )}
+            <RankedStatus c={c} room={room} />
+            {room ? (
+              <Room
+                key={room}
+                c={c}
+                id={room}
+                home={home}
+                complete={complete}
+                sound={sound}
+              />
+            ) : arcadeEntry ? (
+              <ArcadeRoom
+                key={lab || extra}
+                c={c}
+                id={activeId!}
+                game={arcadeEntry}
+                home={() => {
+                  openExtra(undefined);
+                  if (lab) location.hash = "";
+                }}
+              />
+            ) : match ? (
+              <Table
+                key={match.id + match.round}
+                c={c}
+                match={match}
+                changeLevel={(level) =>
+                  set({
+                    ...match,
+                    adaptive: level === "adaptive",
+                    difficulty:
+                      level === "adaptive"
+                        ? adapt(read("stats", stats), match.state.mode)
+                        : level,
+                  })
+                }
+                sound={sound}
+                seat={seat}
+                complete={complete}
+                names={
+                  match.kind === "ai"
+                    ? {
+                        X: t(seat === "X" ? "you" : "ai"),
+                        O: t(seat === "O" ? "you" : "ai"),
+                      }
+                    : { X: `${t("player")} 1`, O: `${t("player")} 2` }
+                }
+                leave={home}
+                move={(move) => set(advance(match, move))}
+                rematch={() =>
+                  set({
+                    ...restart(match),
+                    difficulty: match.adaptive
+                      ? adapt(read("stats", stats), match.state.mode)
+                      : match.difficulty,
+                  })
+                }
+              />
+            ) : extra ? (
+              ["custom", "infinite", "amoeba", "phantom", "sudden"].includes(
+                extra,
+              ) ? (
+                <Workshop
+                  c={c}
+                  game={extra}
+                  home={() => openExtra(undefined)}
+                />
+              ) : (
+                <Party c={c} game={extra} home={() => openExtra(undefined)} />
+              )
+            ) : (
+              <>
+                <ContinueGames
+                  c={c}
+                  games={paused.games}
+                  open={openExtra}
+                  resume={resume}
+                  discard={discard}
+                />
+                <Shelf
+                  initialSetup={recommended}
+                  open={openExtra}
+                  c={c}
+                  start={start}
+                />
+                {replacement && (
+                  <Dialog
+                    c={c}
+                    title={t("replaceGame")}
+                    close={() => requestReplace(undefined)}
+                  >
+                    <p>
+                      {t(replacement.state.mode)} · {t(replacement.kind)}
+                    </p>
+                    <div className="row foot">
+                      <button
+                        className="plain"
+                        onClick={() => requestReplace(undefined)}
+                      >
+                        {t("cancel")}
+                      </button>
+                      <button
+                        className="primary"
+                        onClick={() => resume(replacement)}
+                      >
+                        {t("replace")}
+                      </button>
+                    </div>
+                  </Dialog>
+                )}
+              </>
+            )}
+          </main>
+          {shared && (
+            <Replay
+              key={location.hash}
+              state={shared}
+              c={c}
+              close={() => {
+                location.hash = "";
+              }}
+            />
+          )}
+          {shared === null && (
+            <Dialog
+              title={t("invalid")}
+              c={c}
+              close={() => {
                 location.hash = "";
               }}
             >
-              {t("home")}
-            </button>
-          </Dialog>
-        )}
-        {panel === "settings" && (
-          <Dialog c={c} title={t("settings")} close={() => show(null)}>
-            <fieldset className="design-picker">
-              <legend>{t("appearance")}</legend>
-              {styles.map((style) => (
-                <button
-                  key={style}
-                  aria-pressed={design === style}
-                  onClick={() => chooseDesign(style)}
-                >
-                  <Artwork mode="classic" preview={style} />
-                  {t(style)}
-                  {design === style && <Check aria-hidden="true" />}
-                </button>
-              ))}
-            </fieldset>
-            <button
-              className="preference"
-              aria-label={t("sound")}
-              title={t("sound")}
-              aria-pressed={sound}
-              onClick={() => {
-                if (!sound) {
-                  unlock();
-                  chime("X");
-                }
-                audio(!sound);
-              }}
-            >
-              {sound ? <Volume2 /> : <VolumeX />}
-              {t("sound")}
-              <span aria-hidden="true" />
-            </button>
-            <button
-              className="preference"
-              aria-label={t("theme")}
-              title={t("theme")}
-              aria-pressed={dark}
-              onClick={() => theme(!dark)}
-            >
-              {dark ? <Sun /> : <Moon />}
-              {t("theme")}
-              <span aria-hidden="true" />
-            </button>
-            <label className="preference">
-              {t("language")}
-              <select
-                aria-label={t("language")}
-                value={lang}
-                onChange={(e) => language(e.target.value as Lang)}
+              <button
+                className="primary full"
+                onClick={() => {
+                  location.hash = "";
+                }}
               >
-                <option value="en">English</option>
-                <option value="fr">Français</option>
-                <option value="es">Español</option>
-              </select>
-            </label>
-          </Dialog>
-        )}
-        {panel === "stats" && (
-          <Profile c={c} stats={stats} close={() => show(null)} />
-        )}
-        {panel === "daily" && (
-          <Puzzle
-            key={day}
-            c={c}
-            day={day}
-            solved={stats.lastPuzzle === day}
-            finish={() => {
-              save({ ...read("stats", blank), lastPuzzle: day });
-              if (sound) chime("win");
-            }}
-            close={() => {
-              show(null);
-              if (location.hash === "#daily") location.hash = "";
-            }}
-          />
-        )}
-      </div>
+                {t("home")}
+              </button>
+            </Dialog>
+          )}
+          {panel === "settings" && (
+            <Dialog c={c} title={t("settings")} close={() => show(null)}>
+              <fieldset className="design-picker">
+                <legend>{t("appearance")}</legend>
+                {styles.map((style) => (
+                  <button
+                    key={style}
+                    aria-pressed={design === style}
+                    onClick={() => chooseDesign(style)}
+                  >
+                    <Artwork mode="classic" preview={style} />
+                    {t(style)}
+                    {design === style && <Check aria-hidden="true" />}
+                  </button>
+                ))}
+              </fieldset>
+              <button
+                className="preference"
+                aria-label={t("sound")}
+                title={t("sound")}
+                aria-pressed={sound}
+                onClick={() => {
+                  if (!sound) {
+                    unlock();
+                    chime("X");
+                  }
+                  audio(!sound);
+                }}
+              >
+                {sound ? <Volume2 /> : <VolumeX />}
+                {t("sound")}
+                <span aria-hidden="true" />
+              </button>
+              <button
+                className="preference"
+                aria-label={t("theme")}
+                title={t("theme")}
+                aria-pressed={dark}
+                onClick={() => theme(!dark)}
+              >
+                {dark ? <Sun /> : <Moon />}
+                {t("theme")}
+                <span aria-hidden="true" />
+              </button>
+              <label className="preference">
+                {t("language")}
+                <select
+                  aria-label={t("language")}
+                  value={lang}
+                  onChange={(e) => language(e.target.value as Lang)}
+                >
+                  <option value="en">English</option>
+                  <option value="fr">Français</option>
+                  <option value="es">Español</option>
+                </select>
+              </label>
+            </Dialog>
+          )}
+          {panel === "stats" && (
+            <Profile c={c} stats={stats} close={() => show(null)} />
+          )}
+          {panel === "daily" && (
+            <Puzzle
+              key={day}
+              c={c}
+              day={day}
+              solved={stats.lastPuzzle === day}
+              finish={() => {
+                save({ ...read("stats", blank), lastPuzzle: day });
+                if (sound) chime("win");
+              }}
+              close={() => {
+                show(null);
+                if (location.hash === "#daily") location.hash = "";
+              }}
+            />
+          )}
+        </div>
+      </NextGame.Provider>
     </Design.Provider>
   );
 }

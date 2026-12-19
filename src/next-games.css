@@ -1,0 +1,47 @@
+.next-games {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+  margin: 24px auto 8px;
+  width: 100%;
+  max-width: 760px;
+  grid-column: 1 / -1;
+}
+.next-games h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: left;
+}
+.next-games .next-game {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-content: center;
+  gap: 3px 10px;
+  text-align: left;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 10px;
+  white-space: normal;
+}
+.next-game > span {
+  grid-row: span 2;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+.next-game .artwork {
+  width: 54px;
+  height: 54px;
+}
+.next-game small {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.25;
+  font-size: 13px;
+  font-weight: 500;
+}

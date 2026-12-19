@@ -28,3 +28,22 @@ test("a wheel with a single filtered game offers exactly that game", async ({
   await dialog.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(page.locator(".arcade-room h1")).toHaveText("Multiverse");
 });
+test("finished games offer related boards without losing the rematch", async ({
+  page,
+}) => {
+  await page.goto(url);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Set up").click();
+  await button("Pass & play").click();
+  await button("Start game").click();
+  await expect(page.locator(".next-games")).toHaveCount(0);
+  for (const pos of [0, 3, 1, 4, 2])
+    await page.locator(`.pf-cell[data-pos="${pos}"]`).click();
+  await expect(page.locator(".next-game")).toHaveCount(2);
+  await page.locator(".next-game").filter({ hasText: "Vanish" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Vanish");
+  await button("Start game").click();
+  await expect(page.locator(".pf-stamp")).toHaveCount(0);
+  await expect(page.locator(".table")).toContainText("Vanish");
+});

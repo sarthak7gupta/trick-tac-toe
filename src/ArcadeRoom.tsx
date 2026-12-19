@@ -2,15 +2,18 @@ import { ArrowLeft, RotateCcw } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { ArcadeGame } from "./arcade";
 import type { Copy } from "./copy";
+import { NextGames } from "./NextGames";
 import "./arcade.css";
 
 export function ArcadeRoom({
   c,
   game,
+  id,
   home,
 }: {
   c: Copy;
   game: ArcadeGame;
+  id: string;
   home: () => void;
 }) {
   const i = { en: 0, es: 1, fr: 2 }[c.lang];
@@ -50,6 +53,7 @@ export function ArcadeRoom({
           </button>
         </div>
       )}
+      {done && <NextGames c={c} id={id} />}
     </section>
   );
 }

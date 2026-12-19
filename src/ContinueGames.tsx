@@ -1,7 +1,7 @@
 import { Play, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { extras } from "./catalogue";
 import type { Copy } from "./copy";
-import { extras } from "./Library";
 import type { Match } from "./match";
 import { hasSession } from "./session";
 import { Dialog } from "./Table";

@@ -12,6 +12,7 @@ import { arcadeGame } from "./arcade";
 import { duration, localized, type MoodId, moods } from "./collections";
 import type { Copy } from "./copy";
 import "./discover.css";
+import { groupSizes } from "./catalogue";
 
 export type Listing = {
   id: string;
@@ -254,7 +255,7 @@ export function Discover({
                     <small>
                       {arcadeGame(item.id)?.players === 1
                         ? "Solo"
-                        : arcadeGame(item.id)
+                        : !groupSizes(item.id).includes(1)
                           ? c.t("local")
                           : c.t("ai")}{" "}
                       · ~{duration(item.id)} min

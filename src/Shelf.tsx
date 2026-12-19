@@ -24,10 +24,12 @@ import { Dialog, Tutorial } from "./Table";
 
 const types = { ai: Bot, local: Users, online: Globe };
 export function Shelf({
+  initialSetup = false,
   c,
   start,
   open,
 }: {
+  initialSetup?: boolean;
   open: (game: string) => void;
   c: Copy;
   start: (m: Match) => void;
@@ -45,7 +47,7 @@ export function Shelf({
     difficulty === "adaptive" ? adapt(read("stats", blank), mode) : difficulty;
   const bestOf = best ? 3 : 1;
   const [how, show] = useState(false);
-  const [setup, setSetup] = useState(false);
+  const [setup, setSetup] = useState(initialSetup);
   const warning = useStorageWarning();
   function choose(next: Mode) {
     select(next);

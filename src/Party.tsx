@@ -2,6 +2,7 @@ import { ArrowLeft, Trophy } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Copy } from "./copy";
 import { partyRules as rules } from "./localRules";
+import { NextGames } from "./NextGames";
 import {
   type Board,
   board,
@@ -392,6 +393,11 @@ function Session({ c, home, game }: Props) {
           </aside>
         </div>
       )}
+      {match &&
+        match.winner !== null &&
+        (!tournament || champion !== undefined) && (
+          <NextGames c={c} id={game} />
+        )}
     </section>
   );
 }

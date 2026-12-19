@@ -9,29 +9,16 @@ import {
 } from "react";
 import { Artwork, tint } from "./Artwork";
 import { arcade, arcadeGame } from "./arcade";
+import { catalogue, extras } from "./catalogue";
 import { localized, type MoodId, moodIds, moods } from "./collections";
 import type { Copy } from "./copy";
 import { Discover } from "./Discover";
 import { type Mode, modes } from "./engine";
-import { localRules } from "./localRules";
 import { blank } from "./match";
 import { read, useSaved, write } from "./store";
 import { Wheel } from "./Wheel";
 import "./library.css";
 
-export const extras: Record<keyof typeof localRules, string[]> = {
-  triple: ["Triple Threat", "Triple amenaza", "Triple menace"],
-  corners: ["Four Corners", "Cuatro esquinas", "Quatre coins"],
-  teams: ["Team Tac Toe", "Tres en raya por equipos", "Morpion en équipe"],
-  royale: ["Ring Royale", "Reino de anillos", "Anneaux royaux"],
-  battle: ["Battle Royale", "Batalla real", "Bataille royale"],
-  tournament: ["Tournament", "Torneo", "Tournoi"],
-  custom: ["Custom rules", "Reglas personalizadas", "Règles personnalisées"],
-  infinite: ["Infinite", "Infinito", "Infini"],
-  amoeba: ["Amoeba", "Ameba", "Amibe"],
-  phantom: ["Phantom", "Fantasma", "Fantôme"],
-  sudden: ["Sudden Death", "Simultáneo", "Simultané"],
-};
 const labels = {
   adventure: ["Adventures", "Aventuras", "Aventures"],
   reality: ["Reality twists", "Realidades", "Réalités"],
@@ -399,32 +386,16 @@ export function Library({
       document.removeEventListener("keydown", handleEscape);
     };
   }, [dismiss]);
-  const games = [
-    ...modes.map((id) => ({
-      id,
-      title: c.t(id),
-      rule: c.rule(id),
-      launch: () => choose(id),
-    })),
-    ...Object.entries(arcade).map(([id, game]) => ({
-      id,
-      title: game.name[i],
-      rule: game.rule[i],
-      launch: () => {
-        remember(id);
-        open(id);
-      },
-    })),
-    ...Object.entries(extras).map(([id, names]) => ({
-      id,
-      title: names[i],
-      rule: localRules[id as keyof typeof localRules][i],
-      launch: () => {
-        remember(id);
-        open(id);
-      },
-    })),
-  ];
+  const games = catalogue(c).map((entry) => ({
+    ...entry,
+    launch: () => {
+      if (modes.includes(entry.id as Mode)) choose(entry.id as Mode);
+      else {
+        remember(entry.id);
+        open(entry.id);
+      }
+    },
+  }));
   const aliases: Record<string, string> = {
     push: "quixo edge push",
     rotate: "rotating tic tac toe",

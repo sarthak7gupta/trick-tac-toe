@@ -30,6 +30,7 @@ export const arcade: Record<string, ArcadeGame> = Object.fromEntries(
     game,
   ]),
 );
+const registered = new Set(Object.keys(arcade));
 export function arcadeGame(id: string): ArcadeGame | undefined {
-  return Object.keys(arcade).includes(id) ? arcade[id] : undefined;
+  return registered.has(id) ? arcade[id] : undefined;
 }

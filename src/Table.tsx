@@ -28,6 +28,7 @@ import {
   type Stats,
   seriesOver,
 } from "./match";
+import { NextGames } from "./NextGames";
 import Playfield from "./Playfield";
 import { variant } from "./registry";
 import {
@@ -622,6 +623,13 @@ export function Table({
           </div>
         )}
       </div>
+      {winner && seat && (bestOf === 1 || seriesOver(match)) && (
+        <NextGames
+          c={c}
+          id={match.state.mode}
+          standardOnly={kind !== "local"}
+        />
+      )}
       {panel === "how" && (
         <Tutorial c={c} mode={mode} close={() => show(null)} />
       )}

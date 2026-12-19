@@ -15,6 +15,7 @@ test("local series survives reload and records replays", async ({
   await button(p, "Start game").click();
   for (const pos of [0, 3, 1, 4, 2]) await cell(p, pos).click();
   await expect(button(p, "Next round")).toBeVisible();
+  await expect(p.locator(".next-games")).toHaveCount(0);
   await p.reload();
   await button(p, "Next round").click();
   for (const pos of [0, 3, 1, 4, 2]) await cell(p, pos).click();

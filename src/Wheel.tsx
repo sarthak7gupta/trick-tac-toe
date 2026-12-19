@@ -1,22 +1,13 @@
 import { RotateCw, Shuffle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Artwork, tint } from "./Artwork";
-import { arcadeGame } from "./arcade";
+import { groupSizes } from "./catalogue";
 import { duration, localized, moods } from "./collections";
 import type { Copy } from "./copy";
 import type { Listing } from "./Discover";
-import { counts, type Mode } from "./party";
 import { Dialog } from "./Table";
 import "./wheel.css";
 
-export function groupSizes(id: string): number[] {
-  if (id === "tournament") return [4, 9, 16, 25, 36];
-  if (id === "laboratory") return [2, 3, 4];
-  if (id === "impostor") return [3, 4, 5, 6];
-  const game = arcadeGame(id);
-  if (game) return [game.players];
-  return (id !== "classic" && counts[id as Mode]) || [1, 2];
-}
 function sample(pool: Listing[]) {
   const choices = pool.slice();
   for (let i = 0; i < Math.min(8, choices.length); i++) {
