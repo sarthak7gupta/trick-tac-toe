@@ -9,7 +9,9 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { ArcadeRoom } from "./ArcadeRoom";
 import { Artwork } from "./Artwork";
+import { arcadeGame } from "./arcade";
 import { ContinueGames } from "./ContinueGames";
 import { type Copy, copy, type Lang } from "./copy";
 import { Design, type Style, styles } from "./design";
@@ -139,6 +141,14 @@ export default function Studio() {
   const logo = design === "tiles" ? "/tiles.svg" : "/mark.svg";
   const [sound, audio] = useSaved("sound", true);
   const [extra, openExtra] = useState<string>();
+  const [lab, setLab] = useState(() =>
+    location.hash.startsWith("#lab=") ? location.hash : "",
+  );
+  const activeId = lab ? "laboratory" : extra;
+  const arcadeEntry = activeId && arcadeGame(activeId);
+  useLayoutEffect(() => {
+    if (activeId) window.scrollTo(0, 0);
+  }, [activeId]);
   const [room, setRoom] = useState(currentRoom);
   const [match, set] = useSaved<Match | null>("match", null);
   const storageWarning = useStorageWarning();
@@ -207,6 +217,7 @@ export default function Studio() {
   useEffect(() => {
     const sync = () => {
       setRoom(currentRoom());
+      setLab(location.hash.startsWith("#lab=") ? location.hash : "");
       requestReplace(undefined);
       setShared(sharedReplay());
       show(location.hash === "#daily" ? "daily" : null);
@@ -218,6 +229,7 @@ export default function Studio() {
     if (
       !match ||
       room ||
+      lab ||
       match.kind !== "ai" ||
       match.state.turn === seat ||
       match.state.winner
@@ -242,7 +254,7 @@ export default function Studio() {
       clearTimeout(timer);
       worker?.terminate();
     };
-  }, [match, room, seat, set]);
+  }, [match, room, seat, set, lab]);
   function complete(m: Match, p: Player) {
     save(record(read("stats", blank), m, p, Date.now()));
   }
@@ -338,6 +350,16 @@ export default function Studio() {
               home={home}
               complete={complete}
               sound={sound}
+            />
+          ) : arcadeEntry ? (
+            <ArcadeRoom
+              key={lab || extra}
+              c={c}
+              game={arcadeEntry}
+              home={() => {
+                openExtra(undefined);
+                if (lab) location.hash = "";
+              }}
             />
           ) : match ? (
             <Table

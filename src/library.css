@@ -104,6 +104,7 @@
   min-width: 0;
 }
 .catalog-item .track,
+.catalog-item .arcade-card,
 .catalog-item .standalone {
   display: block;
   height: 100%;

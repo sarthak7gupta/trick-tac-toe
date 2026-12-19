@@ -53,6 +53,7 @@ import {
   Zap,
 } from "lucide-react";
 import { memo, useContext } from "react";
+import { arcade } from "./arcade";
 import { Design, type Style } from "./design";
 
 type Sample = [number, string, string, LucideIcon?];
@@ -124,6 +125,32 @@ const samples: Record<string, Sample> = {
   vanish: [3, "x.O .Xo O.X", "#dccdfd"],
   gomoku: [5, "..O.X .OOXO O.X.. .XO.. X...O", "#f9d399"],
 };
+const palette = {
+  adventure: "#ffcf76",
+  reality: "#cfbbfa",
+  physics: "#9ddcec",
+  social: "#ffaf99",
+  spatial: "#aacdfb",
+  mind: "#ffc3d9",
+  tactics: "#a6e4c5",
+};
+const diagrams = [
+  "X.. .OX O.X",
+  ".OX X.. O.O",
+  "O.X ... .XO",
+  "OX. X.X O..",
+  "..O X.O XO.",
+  "X.O O.X .X.",
+];
+for (const [id, g] of Object.entries(arcade)) {
+  const index = Array.from(id).reduce((n, x) => n + x.charCodeAt(0), 0);
+  samples[id] = [
+    3,
+    diagrams[index % diagrams.length],
+    palette[g.group],
+    g.icon,
+  ];
+}
 export function tint(mode: string) {
   return (samples[mode] ?? samples.classic)[2];
 }

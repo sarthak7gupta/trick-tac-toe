@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { Artwork, tint } from "./Artwork";
+import { arcade, arcadeGame } from "./arcade";
 import type { Copy } from "./copy";
 import { type Mode, modes } from "./engine";
 import { localRules } from "./localRules";
@@ -28,6 +29,13 @@ export const extras: Record<keyof typeof localRules, string[]> = {
   sudden: ["Sudden Death", "Simultáneo", "Simultané"],
 };
 const labels = {
+  adventure: ["Adventures", "Aventuras", "Aventures"],
+  reality: ["Reality twists", "Realidades", "Réalités"],
+  physics: ["Physics", "Física", "Physique"],
+  mind: ["Mind games", "Engaños", "Bluff"],
+  tactics: ["Strategy", "Estrategia", "Stratégie"],
+  social: ["Party", "Fiesta", "Soirée"],
+  spatial: ["Geometry", "Geometría", "Géométrie"],
   all: ["All", "Todos", "Tous"],
   favorites: ["Favorites", "Favoritos", "Favoris"],
   recent: ["Recently played", "Recientes", "Récents"],
@@ -73,6 +81,7 @@ const categories = [
   "motion",
   "large",
   "local",
+  ...new Set(Object.values(arcade).map((game) => game.group)),
 ] as const;
 type Category = (typeof categories)[number];
 const levels = ["easy", "medium", "hard"] as const;
@@ -109,6 +118,8 @@ function saveView(view: LibraryView) {
   }
 }
 function category(id: string) {
+  const entry = arcadeGame(id);
+  if (entry) return entry.group;
   if (id in extras) return "local";
   if (
     [
@@ -174,6 +185,13 @@ function category(id: string) {
   return "twists";
 }
 function complexity(id: string) {
+  const entry = arcadeGame(id);
+  if (entry)
+    return entry.group === "tactics" || entry.minutes > 8
+      ? "hard"
+      : entry.minutes <= 2 || entry.group === "social"
+        ? "easy"
+        : "medium";
   if (
     [
       "classic",
@@ -376,6 +394,15 @@ export function Library({
       rule: c.rule(id),
       launch: () => choose(id),
     })),
+    ...Object.entries(arcade).map(([id, game]) => ({
+      id,
+      title: game.name[i],
+      rule: game.rule[i],
+      launch: () => {
+        remember(id);
+        open(id);
+      },
+    })),
     ...Object.entries(extras).map(([id, names]) => ({
       id,
       title: names[i],
@@ -417,6 +444,7 @@ export function Library({
       return false;
     if (filter === "favorites") return favorites.includes(id);
     if (filter === "recent") return recent.includes(id);
+    if (filter === "local" && arcadeGame(id)) return true;
     return filter === "all" || filter === category(id);
   });
   if (filter === "recent")
@@ -497,11 +525,23 @@ export function Library({
               {preview === id && (
                 <RulesTip id={`rules-${id}`} title={title} rule={rule} />
               )}
-              <div className={group === "local" ? "standalone" : "track"}>
+              <div
+                className={
+                  arcadeGame(id)
+                    ? "arcade-card"
+                    : group === "local"
+                      ? "standalone"
+                      : "track"
+                }
+              >
                 <button
                   className="game-card"
                   aria-label={title}
-                  aria-pressed={group === "local" ? undefined : mode === id}
+                  aria-pressed={
+                    arcadeGame(id) || group === "local"
+                      ? undefined
+                      : mode === id
+                  }
                   aria-describedby={preview === id ? `rules-${id}` : undefined}
                   onPointerEnter={(e) => {
                     if (pinned || e.pointerType === "touch") return;
