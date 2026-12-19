@@ -34,13 +34,13 @@ export const moods = {
     "Ruin a friendship",
     "Pon a prueba la amistad",
     "Amis ou ennemis",
-    "liar revenge infection auction swap mindreader hostage secret agent betrayal push coverup uncover freeze fortress wildmisere",
+    "liar revenge infection auction swap mindreader hostage secret agent betrayal push coverup uncover freeze fortress wildmisere rps",
   ),
   party: mood(
     "Pass the phone",
     "Pasa el móvil",
     "Passe le téléphone",
-    "impostor drawing democracy blindfold controller betrayal musical potato triple teams royale battle tournament trio sudden",
+    "impostor drawing democracy blindfold controller betrayal musical potato triple corners teams royale battle tournament trio sudden",
   ),
   speed: mood(
     "Under a minute",
