@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Artwork, tint } from "./Artwork";
 import { arcade, arcadeGame } from "./arcade";
+import { localized, type MoodId, moodIds, moods } from "./collections";
 import type { Copy } from "./copy";
 import { type Mode, modes } from "./engine";
 import { localRules } from "./localRules";
@@ -36,6 +37,7 @@ const labels = {
   tactics: ["Strategy", "Estrategia", "Stratégie"],
   social: ["Party", "Fiesta", "Soirée"],
   spatial: ["Geometry", "Geometría", "Géométrie"],
+  mood: ["All moods", "Todos los ánimos", "Toutes les envies"],
   all: ["All", "Todos", "Tous"],
   favorites: ["Favorites", "Favoritos", "Favoris"],
   recent: ["Recently played", "Recientes", "Récents"],
@@ -90,6 +92,7 @@ type LibraryView = {
   filter: Category;
   level: string;
   top?: number;
+  mood?: MoodId | "";
 };
 
 // Keep the return point tab-local, including when a saved match is reloaded.
@@ -99,6 +102,7 @@ function restoreView(): LibraryView {
     const view = JSON.parse(sessionStorage.getItem("libraryView") ?? "null");
     if (
       typeof view?.query === "string" &&
+      (!view.mood || moodIds.includes(view.mood)) &&
       categories.includes(view.filter) &&
       (view.level === "" || levels.includes(view.level)) &&
       (view.top === undefined || Number.isFinite(view.top))
@@ -332,6 +336,7 @@ export function Library({
   const [initial] = useState(restoreView);
   const [query, search] = useState(initial.query);
   const [filter, show] = useState<Category>(initial.filter);
+  const [mood, setMood] = useState<MoodId | "">(initial.mood ?? "");
   const [level, setLevel] = useState(initial.level);
   const catalog = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -343,14 +348,15 @@ export function Library({
     }
   }, [initial]);
   useLayoutEffect(() => {
-    saveView({ query, filter, level });
-  }, [query, filter, level]);
+    saveView({ query, filter, level, mood });
+  }, [query, filter, level, mood]);
   function launchFromLibrary(launch: () => void) {
     // Setup changes height with the selected game, so anchor to the catalog.
     saveView({
       query,
       filter,
       level,
+      mood,
       top: catalog.current?.getBoundingClientRect().top,
     });
     dismiss();
@@ -434,6 +440,7 @@ export function Library({
   };
   const term = normalize(query);
   const results = games.filter(({ id, title }) => {
+    if (mood && !moods[mood].ids.includes(id)) return false;
     if (level && level !== complexity(id)) return false;
     if (
       term &&
@@ -480,6 +487,18 @@ export function Library({
             onChange={(e) => search(e.target.value)}
           />
         </label>
+        <select
+          aria-label={label("mood")}
+          value={mood}
+          onChange={(e) => setMood(e.target.value as MoodId | "")}
+        >
+          <option value="">{label("mood")}</option>
+          {moodIds.map((id) => (
+            <option key={id} value={id}>
+              {localized(c.lang, moods[id].name)}
+            </option>
+          ))}
+        </select>
         <select
           aria-label={label("difficulty")}
           value={level}
@@ -625,6 +644,7 @@ export function Library({
               show("all");
               search("");
               setLevel("");
+              setMood("");
             }}
           >
             {label("reset")}

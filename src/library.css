@@ -281,3 +281,20 @@
   bottom: 100%;
   transform: rotate(180deg);
 }
+.catalog-tools select {
+  max-width: 100%;
+}
+@container (max-width: 540px) {
+  .catalog-tools {
+    gap: 8px;
+  }
+  .catalog-tools label {
+    flex-basis: 100%;
+  }
+  .catalog-tools select {
+    min-width: 0;
+    flex: 1;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
