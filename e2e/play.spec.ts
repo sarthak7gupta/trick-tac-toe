@@ -437,7 +437,9 @@ test("search the library and play in the far corner of zoomed Gomoku", async ({
   await button(p, "Gomoku").click();
   await button(p, "Start game").click();
   await expect(p.locator(".pf-cell")).toHaveCount(225);
+  await expect(p.locator(".actions .board-scale button")).toHaveCount(2);
   await button(p, "Zoom in").click();
+  await expect(button(p, "Zoom in")).toBeDisabled();
   await cell(p, 224).click();
   await expect(cell(p, 224)).toHaveAttribute("data-owner", "X");
   await button(p, "Fit board").click();

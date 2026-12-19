@@ -226,6 +226,8 @@ const words = {
   ],
   sound: ["Sound", "Sonido", "Son"],
   settings: ["Settings", "Ajustes", "Paramètres"],
+  zoomOut: ["Fit board", "Ajustar", "Ajuster"],
+  zoomIn: ["Zoom in", "Ampliar", "Agrandir"],
   appearance: ["Theme", "Tema", "Thème"],
   paper: ["Paper", "Papel", "Papier"],
   tiles: ["Tiles", "Fichas", "Tuiles"],

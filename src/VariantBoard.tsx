@@ -28,6 +28,7 @@ type Props = {
   lang: Lang;
   onMove: (m: Move) => void;
   disabled: boolean;
+  zoomed?: boolean;
 };
 export function VariantBoard({
   state,
@@ -36,6 +37,7 @@ export function VariantBoard({
   lang,
   onMove,
   disabled,
+  zoomed,
 }: Props) {
   const { mode, board, history, turn, line, winner } = state;
   const { width, layers = 1, height = width } = game;
@@ -46,7 +48,8 @@ export function VariantBoard({
     step: number;
     from?: number;
   }>();
-  const [zoom, setZoom] = useState(false);
+  const [localZoom, setZoom] = useState(false);
+  const zoom = zoomed ?? localZoom;
   const [focus, setFocus] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const summaryId = useId();
@@ -266,7 +269,7 @@ export function VariantBoard({
               )}
         </p>
       )}
-      {width >= 15 && (
+      {width >= 15 && zoomed === undefined && (
         <button
           type="button"
           className="plain v-zoom"

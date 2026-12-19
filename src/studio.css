@@ -1023,3 +1023,11 @@ small {
 .preference[aria-pressed="true"] span::before {
   margin-left: auto;
 }
+.board-scale {
+  display: flex;
+  gap: 6px;
+}
+.actions:has(.board-scale) > .plain {
+  flex-shrink: 1;
+  max-width: calc(100% - 98px);
+}

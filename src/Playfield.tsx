@@ -18,6 +18,7 @@ type Props = {
   state: State;
   hint?: number | Move;
   disabled: boolean;
+  zoomed?: boolean;
   onMove: (move: Move) => void;
   lang: "en" | "es" | "fr";
 };

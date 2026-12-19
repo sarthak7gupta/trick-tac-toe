@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Copy,
   History,
+  Minus,
+  Plus,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -442,6 +444,8 @@ export function Table({
   const { mode, winner, history, turn } = state;
   const [panel, show] = useState<"how" | "replay" | "leave" | null>(null);
   const last = useRef(history.length);
+  const [zoomed, zoom] = useState(false);
+  const canZoom = mode === "gomoku" || (variant(mode)?.width ?? 0) >= 15;
   const saved = useRef(false);
   useEffect(() => {
     if (sound && last.current < history.length)
@@ -555,6 +559,7 @@ export function Table({
         disabled={!!locked || !mine || !!winner}
         lang={c.lang}
         onMove={move}
+        zoomed={zoomed}
       />
       <div className="actions">
         {online && !ranked && <Invite c={c} />}
@@ -566,6 +571,28 @@ export function Table({
           <History />
           {t("replay")} · {winner ? t("analysis") : history.length}
         </button>
+        {canZoom && (
+          <div className="board-scale">
+            <button
+              className="icon"
+              aria-label={t("zoomOut")}
+              title={t("zoomOut")}
+              disabled={!zoomed}
+              onClick={() => zoom(false)}
+            >
+              <Minus />
+            </button>
+            <button
+              className="icon"
+              aria-label={t("zoomIn")}
+              title={t("zoomIn")}
+              disabled={zoomed}
+              onClick={() => zoom(true)}
+            >
+              <Plus />
+            </button>
+          </div>
+        )}
       </div>
       {panel === "how" && (
         <Tutorial c={c} mode={mode} close={() => show(null)} />
