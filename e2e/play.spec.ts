@@ -555,6 +555,8 @@ test("theme persists independently of dark mode and preserves a live board", asy
   await button(page, "Dark mode").click();
   await page.reload();
   await expect(root).toHaveAttribute("data-design", "tiles");
+  await expect(page.locator(".brand")).toHaveCSS("transform", "none");
+  await expect(page.locator(".brand img")).toHaveCSS("transform", "none");
   await expect(root).toHaveAttribute("data-theme", "dark");
   await expect(cell(page, 0)).toHaveCSS(
     "background-color",

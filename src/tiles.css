@@ -55,9 +55,6 @@
   .metrics strong {
     font-weight: 650;
   }
-  .brand {
-    transform: skew(-5deg);
-  }
   .brand img {
     border: 0;
     box-shadow: none;
