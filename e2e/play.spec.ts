@@ -9,6 +9,7 @@ test("local series survives reload and records replays", async ({
   page: p,
 }) => {
   await p.goto(url);
+  await button(p, "Set up").click();
   await button(p, "Pass & play").click();
   await p.getByLabel("Best of three").check();
   await button(p, "Start game").click();
@@ -31,7 +32,9 @@ test("AI responds and boards fit mobile", async ({ page: p }) => {
   await cell(p, 0).click();
   await expect(p.locator(".pf-stamp")).toHaveCount(2);
   await button(p, "All games").click();
+  await button(p, "Set up").click();
   await button(p, "Pass & play").click();
+  await p.keyboard.press("Escape");
   const cards = p.locator(".track button");
   await expect(cards).toHaveCount(55);
   for (let i = 0; i < 55; i++) {
@@ -54,6 +57,7 @@ test("private room, same display name, spectator, reconnect, rematch and close",
     browser.newPage(),
   ]);
   await x.goto(url);
+  await button(x, "Set up").click();
   await button(x, "Online").click();
   await x.getByPlaceholder("Your name").fill("Alex");
   await button(x, "Create room").click();
@@ -66,7 +70,7 @@ test("private room, same display name, spectator, reconnect, rematch and close",
   await guest.goto(x.url());
   await expect(button(guest, "Join game")).toBeEnabled();
   await button(guest, "All games").click();
-  await expect(button(guest, "Online")).toBeVisible();
+  await expect(button(guest, "Set up")).toBeVisible();
   await o.addInitScript(() => {
     const now = Date.now;
     Date.now = () => now() + 120000;
@@ -106,12 +110,14 @@ test("guided practice, keyboard, daily puzzle and preferences", async ({
   const errors: string[] = [];
   p.on("pageerror", (err) => errors.push(err.message));
   await p.goto(url);
+  await button(p, "Set up").click();
   await button(p, "How to play").click();
   await p.locator("[data-hint]").focus();
   await p.keyboard.press("Enter");
   await expect(p.getByText("Well played!")).toBeVisible();
   await button(p, "Free play").click();
   await expect(p.locator(".pf-stamp")).toHaveCount(0);
+  await p.keyboard.press("Escape");
   await p.keyboard.press("Escape");
   await button(p, "Daily puzzle").click();
   await expect(p.getByText(/Win in one move/)).toBeVisible();
@@ -135,6 +141,7 @@ test("public lobby lists a room and removes it when joined", async ({
     o = await browser.newPage();
   for (const p of [x, o]) {
     await p.goto(url);
+    await button(p, "Set up").click();
     await button(p, "Online").click();
   }
   const name = `Host ${Date.now()}`;
@@ -181,10 +188,12 @@ test("guided examples for all new modes and adaptive difficulty", async ({
     if (mode === "Quantum") await p.locator("dialog [data-hint]").click();
     await expect(p.getByText("Well played!")).toBeVisible();
     await p.keyboard.press("Escape");
+    await p.keyboard.press("Escape");
   }
+  await button(p, "Set up").click();
   await button(p, "Adaptive").click();
   await button(p, "Start game").click();
-  await expect(p.locator(".topline")).toContainText("Adaptive");
+  await expect(p.locator(".players select")).toHaveValue("adaptive");
 });
 test("shared replay highlights a missed win without writing statistics", async ({
   page: p,
@@ -254,6 +263,7 @@ test("ranked Ultimate pairs two players and settles a forfeit", async ({
       await p.goBack();
       await expect(p.locator(".catalog")).toBeVisible();
       await expect(p.locator("aside.online-info")).toHaveCount(0);
+      await button(p, "Set up").click();
       await p.getByRole("button", { name: /Find ranked match/ }).click();
       await expect(
         p.getByRole("heading", { name: "Finding an opponent…" }),
@@ -341,11 +351,13 @@ test("the computer can open every variant and the preference persists", async ({
 }) => {
   test.setTimeout(180000);
   await p.goto(url);
+  await button(p, "Set up").click();
   await expect(button(p, "Go first")).toHaveAttribute("aria-pressed", "true");
   await button(p, "Go second").click();
   await button(p, "Pass & play").click();
   await expect(button(p, "Go second")).toHaveCount(0);
   await button(p, "Computer").click();
+  await p.keyboard.press("Escape");
   const cards = p.locator(".track button");
   const count = await cards.count();
   for (let i = 0; i < count; i++) {
@@ -375,6 +387,7 @@ test("playing second survives reload and rematches and scores for O", async ({
   page: p,
 }) => {
   await p.goto(url);
+  await button(p, "Set up").click();
   await button(p, "Go second").click();
   await button(p, "Start game").click();
   await expect(p.locator(".table h2")).toHaveText("Your turn");
@@ -396,6 +409,7 @@ test("playing second survives reload and rematches and scores for O", async ({
   await expect(p.getByRole("button", { name: /Replay · 1$/ })).toBeVisible();
   await expect(p.locator(".table h2")).toHaveText("Your turn");
   await button(p, "All games").click();
+  await button(p, "Set up").click();
   await button(p, "Go first").click();
   await button(p, "Start game").click();
   await button(p, "Start over").click();
@@ -410,7 +424,7 @@ test("guided actions keep the intended size and source square", async ({
   for (const mode of ["Edge Push", "Trio"]) {
     await button(p, mode).click();
     await button(p, "How to play").click();
-    const dialog = p.locator("dialog");
+    const dialog = p.locator("dialog").last();
     if (mode === "Edge Push") {
       await expect(dialog.locator('[data-pos="24"]')).toHaveAttribute(
         "aria-disabled",
@@ -424,6 +438,7 @@ test("guided actions keep the intended size and source square", async ({
     await dialog.locator("[data-hint]").click();
     await expect(p.getByText("Well played!")).toBeVisible();
     await p.keyboard.press("Escape");
+    await p.keyboard.press("Escape");
   }
 });
 test("search the library and play in the far corner of zoomed Gomoku", async ({
@@ -432,9 +447,9 @@ test("search the library and play in the far corner of zoomed Gomoku", async ({
   await p.setViewportSize({ width: 360, height: 740 });
   await p.goto(url);
   await expect(p.locator(".standalone button")).toHaveCount(11);
-  await button(p, "Pass & play").click();
   await p.getByLabel("Search games").fill("Gomoku");
   await button(p, "Gomoku").click();
+  await button(p, "Pass & play").click();
   await button(p, "Start game").click();
   await expect(p.locator(".pf-cell")).toHaveCount(225);
   await expect(p.locator(".actions .board-scale button")).toHaveCount(2);
@@ -502,6 +517,7 @@ test("raised controls press, rebound and respect reduced motion", async ({
   await button(page, "Settings").click();
   await button(page, "Tiles").click();
   await page.keyboard.press("Escape");
+  await button(page, "Set up").click();
   const choice = button(page, "Pass & play");
   await choice.hover({ position: { x: 45, y: 1 } });
   await page.mouse.down();
@@ -528,6 +544,7 @@ test("theme persists independently of dark mode and preserves a live board", asy
   await page.goto(url);
   const root = page.locator("html");
   await expect(root).toHaveAttribute("data-design", "paper");
+  await button(page, "Set up").click();
   await button(page, "Pass & play").click();
   await button(page, "Start game").click();
   await cell(page, 0).click();

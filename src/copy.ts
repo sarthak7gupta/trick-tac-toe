@@ -225,6 +225,8 @@ const words = {
     "Sur cet appareil",
   ],
   sound: ["Sound", "Sonido", "Son"],
+  quickPlay: ["Quick play", "Juego rápido", "Partie rapide"],
+  setup: ["Set up", "Configurar", "Configurer"],
   settings: ["Settings", "Ajustes", "Paramètres"],
   zoomOut: ["Fit board", "Ajustar", "Ajuster"],
   zoomIn: ["Zoom in", "Ampliar", "Agrandir"],

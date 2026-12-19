@@ -9,6 +9,7 @@ test("Home saves unfinished games, replacement and discard both need confirmatio
   page: p,
 }) => {
   await p.goto(url);
+  await button(p, "Set up").click();
   await button(p, "Pass & play").click();
   await button(p, "Start game").click();
   await p.locator(".pf-cell").nth(4).click();
@@ -92,8 +93,8 @@ test("won regions and the next active region are visible and described", async (
   page: p,
 }) => {
   await p.goto(url);
-  await button(p, "Pass & play").click();
   await button(p, "Free Ultimate").click();
+  await button(p, "Pass & play").click();
   await button(p, "Start game").click();
   for (const i of [0, 9, 1, 10, 2]) await p.locator(".pf-cell").nth(i).click();
   await expect(p.locator('.v-region[data-result="X"]')).toHaveCount(1);

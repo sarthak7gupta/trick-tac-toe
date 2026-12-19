@@ -1,5 +1,6 @@
 import { CircleHelp, Heart, History, Search, Shuffle } from "lucide-react";
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -10,6 +11,7 @@ import { Artwork, tint } from "./Artwork";
 import { arcade, arcadeGame } from "./arcade";
 import { localized, type MoodId, moodIds, moods } from "./collections";
 import type { Copy } from "./copy";
+import { Discover } from "./Discover";
 import { type Mode, modes } from "./engine";
 import { localRules } from "./localRules";
 import { blank } from "./match";
@@ -318,12 +320,14 @@ function RulesTip({
 }
 
 export function Library({
+  quick,
   c,
   mode,
   choose,
   open,
 }: {
   c: Copy;
+  quick: ReactNode;
   mode: Mode;
   choose: (mode: Mode) => void;
   open: (game: string) => void;
@@ -462,195 +466,217 @@ export function Library({
     launchFromLibrary(pool[Math.floor(Math.random() * pool.length)].launch);
   }
   return (
-    <section ref={catalog} className="catalog" aria-labelledby="game-library">
-      <div className="catalog-head">
-        <h2 id="game-library">
-          {c.t("games")} <output aria-live="polite">{results.length}</output>
-        </h2>
-        <button
-          className="plain surprise"
-          disabled={!results.length}
-          onClick={surprise}
-        >
-          <Shuffle />
-          {label("surprise")}
-        </button>
-      </div>
-      <div className="catalog-tools">
-        <label>
-          <Search size={19} />
-          <input
-            type="search"
-            aria-label={label("search")}
-            placeholder={label("search")}
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-        <select
-          aria-label={label("mood")}
-          value={mood}
-          onChange={(e) => setMood(e.target.value as MoodId | "")}
-        >
-          <option value="">{label("mood")}</option>
-          {moodIds.map((id) => (
-            <option key={id} value={id}>
-              {localized(c.lang, moods[id].name)}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={label("difficulty")}
-          value={level}
-          onChange={(e) => setLevel(e.target.value)}
-        >
-          <option value="">{label("difficulty")}</option>
-          {levels.map((d) => (
-            <option key={d} value={d}>
-              {c.t(d)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="catalog-tabs">
-        {categories.map((key) => (
+    <>
+      <Discover
+        quick={quick}
+        c={c}
+        games={games}
+        recent={recent}
+        browse={(key) => {
+          search("");
+          show("all");
+          setLevel("");
+          setMood(key ?? "");
+          requestAnimationFrame(() => {
+            catalog.current?.scrollIntoView({ block: "start" });
+            catalog.current
+              ?.querySelector("input")
+              ?.focus({ preventScroll: true });
+          });
+        }}
+      />
+      <section ref={catalog} className="catalog" aria-labelledby="game-library">
+        <div className="catalog-head">
+          <h2 id="game-library">
+            {c.t("games")} <output aria-live="polite">{results.length}</output>
+          </h2>
           <button
-            key={key}
-            aria-pressed={filter === key}
-            onClick={() => show(key)}
+            className="plain surprise"
+            disabled={!results.length}
+            onClick={surprise}
           >
-            {key === "favorites" ? (
-              <Heart />
-            ) : key === "recent" ? (
-              <History />
-            ) : null}
-            {label(key)}
+            <Shuffle />
+            {label("surprise")}
           </button>
-        ))}
-      </div>
-      <div className="catalog-grid">
-        {results.map(({ id, title, rule, launch }) => {
-          const liked = favorites.includes(id);
-          const group = category(id);
-          const favoriteLabel = label(liked ? "remove" : "add");
-          return (
-            <div
-              className="catalog-item"
-              key={id}
-              onPointerLeave={(e) => {
-                if (!pinned && e.pointerType !== "touch") dismiss();
-              }}
+        </div>
+        <div className="catalog-tools">
+          <label>
+            <Search size={19} />
+            <input
+              type="search"
+              aria-label={label("search")}
+              placeholder={label("search")}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          <select
+            aria-label={label("mood")}
+            value={mood}
+            onChange={(e) => setMood(e.target.value as MoodId | "")}
+          >
+            <option value="">{label("mood")}</option>
+            {moodIds.map((id) => (
+              <option key={id} value={id}>
+                {localized(c.lang, moods[id].name)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={label("difficulty")}
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+          >
+            <option value="">{label("difficulty")}</option>
+            {levels.map((d) => (
+              <option key={d} value={d}>
+                {c.t(d)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="catalog-tabs">
+          {categories.map((key) => (
+            <button
+              key={key}
+              aria-pressed={filter === key}
+              onClick={() => show(key)}
             >
-              {preview === id && (
-                <RulesTip id={`rules-${id}`} title={title} rule={rule} />
-              )}
+              {key === "favorites" ? (
+                <Heart />
+              ) : key === "recent" ? (
+                <History />
+              ) : null}
+              {label(key)}
+            </button>
+          ))}
+        </div>
+        <div className="catalog-grid">
+          {results.map(({ id, title, rule, launch }) => {
+            const liked = favorites.includes(id);
+            const group = category(id);
+            const favoriteLabel = label(liked ? "remove" : "add");
+            return (
               <div
-                className={
-                  arcadeGame(id)
-                    ? "arcade-card"
-                    : group === "local"
-                      ? "standalone"
-                      : "track"
-                }
+                className="catalog-item"
+                key={id}
+                onPointerLeave={(e) => {
+                  if (!pinned && e.pointerType !== "touch") dismiss();
+                }}
               >
-                <button
-                  className="game-card"
-                  aria-label={title}
-                  aria-pressed={
-                    arcadeGame(id) || group === "local"
-                      ? undefined
-                      : mode === id
+                {preview === id && (
+                  <RulesTip id={`rules-${id}`} title={title} rule={rule} />
+                )}
+                <div
+                  className={
+                    arcadeGame(id)
+                      ? "arcade-card"
+                      : group === "local"
+                        ? "standalone"
+                        : "track"
                   }
-                  aria-describedby={preview === id ? `rules-${id}` : undefined}
-                  onPointerEnter={(e) => {
-                    if (pinned || e.pointerType === "touch") return;
-                    dismiss();
-                    timer.current = window.setTimeout(
-                      () => previewGame(id),
-                      350,
-                    );
-                  }}
-                  onFocus={(e) => {
-                    if (e.currentTarget.matches(":focus-visible")) {
+                >
+                  <button
+                    className="game-card"
+                    aria-label={title}
+                    aria-pressed={
+                      arcadeGame(id) || group === "local"
+                        ? undefined
+                        : mode === id
+                    }
+                    aria-describedby={
+                      preview === id ? `rules-${id}` : undefined
+                    }
+                    onPointerEnter={(e) => {
+                      if (pinned || e.pointerType === "touch") return;
                       dismiss();
+                      timer.current = window.setTimeout(
+                        () => previewGame(id),
+                        350,
+                      );
+                    }}
+                    onFocus={(e) => {
+                      if (e.currentTarget.matches(":focus-visible")) {
+                        dismiss();
+                        previewGame(id);
+                      }
+                    }}
+                    onBlur={dismiss}
+                    onClick={() => launchFromLibrary(launch)}
+                  >
+                    <span
+                      style={{
+                        backgroundColor: `color-mix(in srgb, ${tint(id)} var(--art-tint, 100%), var(--card))`,
+                      }}
+                    >
+                      <Artwork mode={id} />
+                    </span>
+                    <strong>{title}</strong>
+                    <small>
+                      {label(group)} · {c.t(complexity(id))}
+                    </small>
+                  </button>
+                </div>
+                <button
+                  className="preview-game"
+                  aria-label={`${c.t("how")} · ${title}`}
+                  aria-expanded={pinned === id}
+                  aria-controls={pinned === id ? `rules-${id}` : undefined}
+                  aria-describedby={pinned === id ? `rules-${id}` : undefined}
+                  onClick={() => {
+                    dismiss();
+                    if (pinned !== id) {
+                      pin(id);
                       previewGame(id);
                     }
                   }}
-                  onBlur={dismiss}
-                  onClick={() => launchFromLibrary(launch)}
                 >
-                  <span
-                    style={{
-                      backgroundColor: `color-mix(in srgb, ${tint(id)} var(--art-tint, 100%), var(--card))`,
-                    }}
-                  >
-                    <Artwork mode={id} />
-                  </span>
-                  <strong>{title}</strong>
-                  <small>
-                    {label(group)} · {c.t(complexity(id))}
-                  </small>
+                  <CircleHelp aria-hidden="true" />
+                </button>
+                <button
+                  className="save-game"
+                  title={favoriteLabel}
+                  aria-label={`${favoriteLabel} · ${title}`}
+                  aria-pressed={liked}
+                  onClick={() =>
+                    save(
+                      liked
+                        ? favorites.filter((item) => item !== id)
+                        : [...favorites, id],
+                    )
+                  }
+                >
+                  <Heart fill={liked ? "#ff674b" : "none"} />
                 </button>
               </div>
-              <button
-                className="preview-game"
-                aria-label={`${c.t("how")} · ${title}`}
-                aria-expanded={pinned === id}
-                aria-controls={pinned === id ? `rules-${id}` : undefined}
-                aria-describedby={pinned === id ? `rules-${id}` : undefined}
-                onClick={() => {
-                  dismiss();
-                  if (pinned !== id) {
-                    pin(id);
-                    previewGame(id);
-                  }
-                }}
-              >
-                <CircleHelp aria-hidden="true" />
-              </button>
-              <button
-                className="save-game"
-                title={favoriteLabel}
-                aria-label={`${favoriteLabel} · ${title}`}
-                aria-pressed={liked}
-                onClick={() =>
-                  save(
-                    liked
-                      ? favorites.filter((item) => item !== id)
-                      : [...favorites, id],
-                  )
-                }
-              >
-                <Heart fill={liked ? "#ff674b" : "none"} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      {!results.length && (
-        <div className="catalog-empty">
-          <p>
-            {label(
-              filter === "favorites" && !favorites.length
-                ? "save"
-                : filter === "recent" && !recent.length
-                  ? "play"
-                  : "empty",
-            )}
-          </p>
-          <button
-            className="plain"
-            onClick={() => {
-              show("all");
-              search("");
-              setLevel("");
-              setMood("");
-            }}
-          >
-            {label("reset")}
-          </button>
+            );
+          })}
         </div>
-      )}
-    </section>
+        {!results.length && (
+          <div className="catalog-empty">
+            <p>
+              {label(
+                filter === "favorites" && !favorites.length
+                  ? "save"
+                  : filter === "recent" && !recent.length
+                    ? "play"
+                    : "empty",
+              )}
+            </p>
+            <button
+              className="plain"
+              onClick={() => {
+                show("all");
+                search("");
+                setLevel("");
+                setMood("");
+              }}
+            >
+              {label("reset")}
+            </button>
+          </div>
+        )}
+      </section>
+    </>
   );
 }
