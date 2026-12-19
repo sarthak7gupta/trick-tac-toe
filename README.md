@@ -1,6 +1,6 @@
 # Trick Tac Toe
 
-The library has 66 entries. Play 55 variants against the computer, pass the device between players, or invite someone to a live Convex room. Eleven additional entries offer local party games, tournaments and configurable boards. The interface supports English, Spanish, and French.
+The library has 119 entries. Play 55 variants against the computer, pass the device between players, or invite someone to a live Convex room. Eleven additional entries offer local party games, tournaments and configurable boards. The other 53 are local arcade games and adventures. The interface supports English, Spanish, and French.
 
 ## Run locally
 
@@ -21,7 +21,11 @@ The Convex CLI writes the local deployment and VITE_CONVEX_URL to .env.local. Ke
 
 ## Play
 
-Search the library, filter by category or difficulty, save favorites, or choose Surprise Me. Against the computer, select Go first (X) or Go second (O). **How to play** has a guided move and a free practice board. Use Tab to enter the board, arrow keys to move, and Enter or Space to play. Cover Up also supports dragging pieces. On large boards, use Zoom in to enlarge cells and scroll to the edges. In 3D, layer 1 is on top. Rotate or spread the layers to inspect a winning line.
+Quick Play starts your selected game. Pick a card to open setup or enter a local game. Browse ten mood collections, filter the catalogue, or spin the wheel. **Surprise me** uses the filtered list. Narrow the wheel by group size, estimated time or recent play. After a match or completed series, **Try next** offers two related games.
+
+**Settings** offers Paper and Tiles designs independently of light and dark mode. Card previews and button presses respect reduced motion.
+
+In a standard computer match, select Go first (X) or Go second (O). Change the level on the computer’s player card during play without clearing the board. Only rounds played entirely on Hard count toward Hard achievements. **How to play** has a guided move and a free practice board. Use Tab to enter the board, arrow keys to move, and Enter or Space to play. Cover Up also supports dragging pieces. On large boards, use the − and + controls next to Replay to resize cells and scroll to the edges. In 3D, layer 1 is on top. Rotate or spread the layers to inspect a winning line.
 
 | Mode | Rule |
 | --- | --- |
@@ -47,6 +51,18 @@ Search the library, filter by category or difficulty, save favorites, or choose 
 | Treblecross | Place X on a 15-cell strip. The first triple wins. |
 
 On a library card, hover, focus with the keyboard or tap the question mark for a rules preview. Escape dismisses it. Search, filters and your return position stay with the tab.
+
+### Arcade
+
+The 48 local variants are grouped into reality twists, physics, mind games, strategy, party and geometry. Check the rules on each card for player count and controls. For hidden information games, pass the device before revealing the next player’s choices.
+
+- **Roguelike · The Tower** starts with three lives. Choose upgrades between floors and face a boss every five floors. Reach floor 20 and defeat the final boss to win.
+- **Boss Battles** lets you challenge one of ten bosses directly.
+- **Laboratory** combines rules into a shareable recipe.
+- **Decathlon** scores ten games with alternating starters.
+- **Blitz Arcade** challenges you to solve as many one-move wins as possible in 60 seconds.
+
+Reopen The Tower or Boss Battles to resume a saved run on this device. Other arcade games can lose progress when you leave. Each arcade entry registers through its own file in `src/arcade/`. Games in the same group may share rules, controls and tests.
 
 ### Saving and resuming
 
