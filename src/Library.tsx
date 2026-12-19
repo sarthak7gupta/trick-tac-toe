@@ -369,6 +369,7 @@ export function Library({
   const [pinned, pin] = useState<string>();
   const [preview, previewGame] = useState<string>();
   const timer = useRef<number>();
+  const dismissingTap = useRef(false);
   const dismiss = useCallback(() => {
     window.clearTimeout(timer.current);
     previewGame(undefined);
@@ -602,7 +603,17 @@ export function Library({
                       }
                     }}
                     onBlur={dismiss}
-                    onClick={() => launchFromLibrary(launch)}
+                    onPointerDown={(e) => {
+                      dismissingTap.current =
+                        e.pointerType === "touch" && !!pinned && pinned !== id;
+                    }}
+                    onClick={(e) => {
+                      if (e.detail && dismissingTap.current) {
+                        dismissingTap.current = false;
+                        return;
+                      }
+                      launchFromLibrary(launch);
+                    }}
                   >
                     <span
                       style={{
