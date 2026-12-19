@@ -1,0 +1,128 @@
+.tk-wrap {
+  --team: var(--x);
+  display: grid;
+  gap: 12px;
+  width: min(100%, 460px);
+  margin: 12px auto;
+  text-align: center;
+  container-type: inline-size;
+}
+.tk-wrap[data-side="O"] {
+  --team: var(--o);
+}
+.tk-status,
+.tk-score,
+.tk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tk-status strong {
+  font: 600 1.42rem var(--display);
+}
+.tk-score,
+.tk-hint,
+.tk-wrap small {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.tk-tools {
+  justify-content: center;
+}
+.tk-tools button,
+.tk-lock,
+.tk-pass button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 8px 11px;
+  min-height: 42px;
+  font-size: 0.92rem;
+}
+.tk-tools button[aria-pressed="true"],
+.tk-lock,
+.tk-pass button {
+  border-color: var(--team);
+  background: color-mix(in srgb, var(--team) 13%, var(--card));
+}
+.tk-grid {
+  display: grid;
+  gap: 1.6cqw;
+  background: var(--wash);
+  padding: 2.2cqw;
+  border: 2px solid var(--line);
+  border-radius: 5cqw;
+  box-shadow: 0 4px var(--shadow);
+  margin-bottom: 5px;
+}
+.tk-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 3cqw;
+  border: 2px solid var(--border);
+  background: var(--card);
+  font: 600 9cqw var(--display);
+  color: var(--ink);
+}
+.tk-tile[data-owner="X"] {
+  --piece: var(--x);
+}
+.tk-tile[data-owner="O"] {
+  --piece: var(--o);
+}
+.tk-tile[data-owner] {
+  color: var(--piece);
+  background: color-mix(in srgb, var(--piece) 11%, var(--card));
+}
+.tk-tile:disabled {
+  opacity: 1;
+}
+.tk-tile:enabled {
+  border-color: var(--team);
+  box-shadow: 0 2px var(--team);
+}
+.tk-tile:enabled:empty::before {
+  content: "";
+  background: var(--team);
+  width: 1.6cqw;
+  height: 1.6cqw;
+  border-radius: 50%;
+}
+.tk-tile:enabled:hover,
+.tk-tile[data-selected="true"] {
+  background: color-mix(in srgb, var(--team) 24%, var(--card));
+}
+.tk-tile[data-last="true"]::after {
+  position: absolute;
+  content: "";
+  bottom: 4%;
+  width: 28%;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.tk-tile svg {
+  width: 52%;
+  height: 52%;
+}
+.tk-tile small,
+.tk-tag {
+  position: absolute;
+  right: 7%;
+  top: 2%;
+  font-size: 4cqw;
+  color: var(--ink);
+}
+.tk-pass {
+  min-height: 300px;
+  align-content: center;
+}
