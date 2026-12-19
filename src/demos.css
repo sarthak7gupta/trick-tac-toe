@@ -1,0 +1,239 @@
+/* Animate the illustration, leaving button and tooltip hit targets stationary. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.pick, .game-card):is(:hover, :focus-visible) .artwork,
+  .game-card[aria-describedby] .artwork,
+  .spot-art .artwork,
+  .next-game:is(:hover, :focus-visible) .artwork {
+    & [data-piece],
+    & .demo-emblem,
+    & [data-plane],
+    & .demo-links {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation-duration: 2.6s;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+    }
+    & [data-piece]:not([data-piece="."]) {
+      animation-name: demo-pop;
+      animation-delay: var(--delay);
+    }
+    & .demo-emblem {
+      animation-name: demo-nod;
+    }
+    &[data-demo="cube"] [data-plane] {
+      transform-origin: 0 0;
+    }
+    &[data-demo="cube"] [data-plane="0"] {
+      animation-name: demo-rise;
+    }
+    &[data-demo="cube"] [data-plane="2"] {
+      animation-name: demo-lower;
+    }
+    &:is(
+        [data-demo="gravity"],
+        [data-demo="pinball"],
+        [data-demo="cubegravity"]
+      )
+      [data-piece]:not([data-piece="."]) {
+      animation-name: demo-drop;
+    }
+    &:is(
+        [data-demo="vanish"],
+        [data-demo="decay"],
+        [data-demo="phantom"],
+        [data-demo="memory"]
+      )
+      [data-piece]:not([data-piece="."]) {
+      animation-name: demo-vanish;
+    }
+    &:is([data-demo="blackhole"], [data-demo="magnetic"], [data-demo="quantum"])
+      [data-piece]:not([data-piece="."]) {
+      animation-name: demo-pull;
+    }
+    &:is([data-demo="bomb"], [data-demo="earthquake"])
+      [data-piece]:not([data-piece="."]) {
+      animation-name: demo-blast;
+      animation-delay: 0s;
+    }
+    &:is([data-demo="orbit"], [data-demo="rotate"], [data-demo="timetravel"])
+      [data-plane] {
+      animation-name: demo-turn;
+    }
+    &:is([data-demo="flick"], [data-demo="slingshot"], [data-demo="zero"])
+      [data-piece="X"] {
+      animation-name: demo-flick;
+    }
+    &:is(
+        [data-demo="ultimate"],
+        [data-demo="reverseultimate"],
+        [data-demo="freeultimate"],
+        [data-demo="recursive"]
+      )
+      [data-piece="."] {
+      animation-name: demo-target;
+      animation-delay: var(--delay);
+    }
+    &:is([data-demo="coverup"], [data-demo="trio"], [data-demo="uncover"])
+      [data-piece]:is([data-piece="x"], [data-piece="o"]) {
+      animation-name: demo-grow;
+    }
+    &[data-demo="infection"] [data-piece="O"] {
+      animation-name: demo-infect;
+      animation-delay: var(--delay);
+    }
+    &:is([data-demo="folding"], [data-demo="origami"]) [data-plane] {
+      animation-name: demo-fold;
+    }
+    & .demo-links {
+      animation-name: demo-dash;
+    }
+  }
+
+  .tower-stars {
+    transform-origin: center;
+    animation: demo-stars 3s ease-in-out infinite;
+  }
+  .tower-stack {
+    animation: demo-float 3s ease-in-out infinite;
+  }
+}
+@keyframes demo-float {
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes demo-stars {
+  50% {
+    scale: 1.06;
+    opacity: 0.65;
+  }
+}
+@keyframes demo-pop {
+  15% {
+    scale: 1.1;
+  }
+  30% {
+    scale: 0.96;
+  }
+  45% {
+    scale: 1;
+  }
+}
+@keyframes demo-target {
+  20% {
+    filter: brightness(0.72) saturate(2);
+  }
+  40% {
+    filter: none;
+  }
+}
+@keyframes demo-grow {
+  40%,
+  65% {
+    scale: 1.2;
+    filter: drop-shadow(0 6px 3px #16242655);
+  }
+}
+@keyframes demo-nod {
+  30% {
+    rotate: -12deg;
+    scale: 1.14;
+  }
+  55% {
+    rotate: 10deg;
+  }
+}
+@keyframes demo-dash {
+  55% {
+    stroke-dashoffset: 80;
+    opacity: 0.25;
+  }
+}
+@keyframes demo-rise {
+  50% {
+    translate: 0 -36px;
+  }
+}
+@keyframes demo-lower {
+  50% {
+    translate: 0 34px;
+  }
+}
+@keyframes demo-drop {
+  10% {
+    opacity: 0;
+  }
+  11% {
+    translate: 0 -175px;
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  36% {
+    translate: 0 4px;
+  }
+  43% {
+    translate: 0 -9px;
+  }
+  50% {
+    translate: 0 0;
+  }
+}
+@keyframes demo-vanish {
+  35%,
+  56% {
+    scale: 0.65;
+    opacity: 0.1;
+  }
+}
+@keyframes demo-pull {
+  50% {
+    translate: var(--dx) var(--dy);
+    scale: 0.68;
+  }
+}
+@keyframes demo-blast {
+  27% {
+    scale: 0.84;
+  }
+  42%,
+  60% {
+    translate: calc(-1 * var(--dx)) calc(-1 * var(--dy));
+    rotate: 16deg;
+    opacity: 0.05;
+  }
+}
+@keyframes demo-turn {
+  40%,
+  62% {
+    rotate: 90deg;
+  }
+}
+@keyframes demo-flick {
+  12% {
+    translate: 0 25px;
+  }
+  32% {
+    translate: var(--dx) -70px;
+    rotate: 32deg;
+  }
+  55% {
+    translate: 0 0;
+  }
+}
+@keyframes demo-infect {
+  40%,
+  75% {
+    filter: hue-rotate(155deg);
+    scale: 1.06;
+  }
+}
+@keyframes demo-fold {
+  45%,
+  65% {
+    scale: 0.5 1;
+    rotate: 12deg;
+  }
+}
