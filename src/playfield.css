@@ -2,8 +2,8 @@
   --pf-tone: var(--x);
   --pf-edge: color-mix(in srgb, var(--ink) 18%, var(--card));
   --pf-glint: #fff9;
-  --pf-depth: 3px;
-  --pf-gap: clamp(5px, 1.2vmin, 10px);
+  --pf-depth: var(--cell-depth, 3px);
+  --pf-gap: var(--cell-gap, clamp(5px, 1.2vmin, 10px));
   --pf-radius: clamp(10px, 2vmin, 18px);
   --pf-width: clamp(258px, 55svh, 438px);
   color: var(--ink);

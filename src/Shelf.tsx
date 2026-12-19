@@ -43,7 +43,10 @@ export function Shelf({
   return (
     <>
       <section className="feature">
-        <div className="illustration" style={{ backgroundColor: tint(mode) }}>
+        <div
+          className="illustration"
+          style={{ backgroundColor: `var(--hero-color, ${tint(mode)})` }}
+        >
           <Artwork key={mode} mode={mode} />
         </div>
         <div className="settings">

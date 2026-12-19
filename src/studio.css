@@ -932,8 +932,14 @@ small {
   border-radius: 16px;
   background: var(--wash);
 }
+.continue-item {
+  max-width: 100%;
+}
 .continue-item .plain {
   color: var(--o);
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 15px;
 }
 .continue-item .icon {
@@ -942,4 +948,78 @@ small {
 .save-warning {
   padding: 10px 14px;
   margin-bottom: 12px;
+}
+
+.design-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.design-picker legend {
+  font-weight: 850;
+  margin-bottom: 10px;
+}
+.design-picker button {
+  position: relative;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  padding: 8px 0 12px;
+  font: 600 19px var(--display);
+  background: var(--paper);
+}
+.design-picker .artwork {
+  height: clamp(84px, 18vh, 140px);
+  animation: none;
+}
+.design-picker button[aria-pressed="true"] {
+  background: var(--wash);
+  border-color: var(--o);
+}
+.design-picker .lucide {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: var(--o);
+}
+.preference {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  align-items: center;
+  min-height: 55px;
+  border-top: 1px solid var(--border);
+  font-weight: 800;
+}
+.preference select,
+.preference span {
+  margin-left: auto;
+}
+.preference select {
+  padding: 8px;
+  color: var(--o);
+  font-size: 16px;
+}
+.preference span {
+  padding: 3px;
+  width: 40px;
+  border-radius: 20px;
+  background: var(--muted);
+}
+.preference[aria-pressed="true"] span {
+  background: var(--o);
+}
+.preference span::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--card);
+}
+.preference[aria-pressed="true"] span::before {
+  margin-left: auto;
 }

@@ -52,7 +52,8 @@ import {
   Waypoints,
   Zap,
 } from "lucide-react";
-import { memo } from "react";
+import { memo, useContext } from "react";
+import { Design, type Style } from "./design";
 
 type Sample = [number, string, string, LucideIcon?];
 const samples: Record<string, Sample> = {
@@ -126,12 +127,199 @@ const samples: Record<string, Sample> = {
 export function tint(mode: string) {
   return (samples[mode] ?? samples.classic)[2];
 }
-export const Artwork = memo(function Artwork({ mode }: { mode: string }) {
+export const Artwork = memo(function Artwork({
+  mode,
+  preview,
+}: {
+  mode: string;
+  preview?: Style;
+}) {
+  const design = useContext(Design);
   const [n, layout, color, Emblem] = samples[mode] ?? samples.classic;
   const step = 282 / n;
   const cells = layout.replace(/ /g, "").split("");
   // SVG paints later elements in front. Keep each plane in row order.
   const layers = mode === "cube" ? [2, 1, 0] : [0];
+  if ((preview ?? design) === "tiles")
+    return (
+      <svg aria-hidden="true" className="artwork" viewBox="0 0 460 400">
+        <g transform="translate(89 57)" strokeLinecap="round">
+          {mode === "cube" && (
+            <path d="M0 35v208M292 62v208" stroke="#89b6bf" strokeWidth="8" />
+          )}
+          {layers.map((layer) => (
+            <g
+              key={layer}
+              transform={
+                mode === "cube"
+                  ? `translate(-17 ${layer * 103 + 9}) matrix(.76 -.15 .36 .38 0 0)`
+                  : undefined
+              }
+            >
+              <g
+                transform={
+                  mode === "treblecross" ? "translate(0 94)" : undefined
+                }
+              >
+                <rect
+                  x="-12"
+                  y="-14"
+                  width="306"
+                  height={mode === "treblecross" ? 119 : 307}
+                  rx="20"
+                  fill="#afcfd0"
+                />
+                <rect
+                  x="-12"
+                  y="-7"
+                  width="306"
+                  height={mode === "treblecross" ? 115 : 303}
+                  rx="20"
+                  fill="#cee5df"
+                />
+              </g>
+              {cells
+                .slice(layer * n * n, (layer + 1) * n * n)
+                .map((letter, index) => {
+                  const x = (index % n) * step,
+                    y = (Math.floor(index / n) % n) * step;
+                  const mini =
+                    [
+                      "ultimate",
+                      "freeultimate",
+                      "reverseultimate",
+                      "recursive",
+                    ].includes(mode) && letter === ".";
+                  if (mode === "treblecross" && Math.floor(index / n) !== 1)
+                    return null;
+                  const mark = letter.toUpperCase();
+                  const blue =
+                    mark === "O" ||
+                    (mode === "numerical" && Number(letter) % 2 === 0);
+                  const empty = letter === ".";
+                  const edge = empty ? "#ffcc66" : blue ? "#499fe5" : "#d9486b";
+                  return (
+                    <g
+                      key={index}
+                      transform={`translate(${x} ${y}) scale(${step / 100})`}
+                    >
+                      <rect
+                        x="1"
+                        y="9"
+                        width="98"
+                        height="93"
+                        rx="14"
+                        fill="#b7d7d6"
+                      />
+                      <rect
+                        x="4"
+                        y="12"
+                        width="92"
+                        height="87"
+                        rx="11"
+                        fill={edge}
+                      />
+                      <rect
+                        x="4"
+                        y="2"
+                        width="92"
+                        height="87"
+                        rx="11"
+                        fill={empty ? "#fff" : blue ? "#62caff" : "#ff657f"}
+                      />
+                      {mini && (
+                        <path
+                          d="M39 15v60M61 15v60M20 34h60M20 55h60"
+                          stroke="#9bbebf"
+                          strokeWidth="4"
+                        />
+                      )}
+                      {empty && n === 3 && !mini && (
+                        <g fill="#38384d">
+                          <circle cx="30" cy="94" r="2.8" />
+                          <circle cx="70" cy="94" r="2.8" />
+                          {index % 2 ? (
+                            <circle cx="50" cy="94" r="3.6" />
+                          ) : (
+                            <path
+                              d="M44 93q6 6 12 0"
+                              stroke="#38384d"
+                              strokeWidth="3"
+                              fill="none"
+                            />
+                          )}
+                        </g>
+                      )}
+                      {!empty && (
+                        <g
+                          fill="none"
+                          stroke="white"
+                          strokeWidth="13"
+                          transform={
+                            letter === "x" || letter === "o"
+                              ? "translate(20 18) scale(.6)"
+                              : undefined
+                          }
+                          opacity={
+                            mode === "vanish" && letter !== mark ? 0.5 : 1
+                          }
+                        >
+                          {mark === "X" ? (
+                            <path d="M30 23l40 45M70 23L30 68" />
+                          ) : mark === "O" ? (
+                            <circle cx="50" cy="46" r="24" />
+                          ) : (
+                            <text
+                              x="50"
+                              y="69"
+                              textAnchor="middle"
+                              stroke="none"
+                              fill="white"
+                              fontFamily="var(--display)"
+                              fontWeight="700"
+                              fontSize="69"
+                            >
+                              {letter}
+                            </text>
+                          )}
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+            </g>
+          ))}
+          {Emblem && (
+            <g transform="translate(141 141) scale(1.12) translate(-49 -49)">
+              <circle cx="49" cy="55" r="55" fill="#474961" strokeWidth="4" />
+              <circle cx="49" cy="49" r="55" fill={color} strokeWidth="4" />
+              <circle cx="49" cy="49" r="46" fill="#ffffff" strokeWidth="2" />
+              <Emblem
+                x="16"
+                y="16"
+                size={66}
+                color="#474961"
+                strokeWidth={2.4}
+              />
+            </g>
+          )}
+          {mode === "quantum" && (
+            <g fill="none" strokeWidth="8" strokeLinecap="round">
+              <path
+                d="M47 47Q47 232 235 235"
+                stroke="#993453"
+                strokeDasharray="4 16"
+              />
+              <path
+                d="M235 47Q235 232 47 235"
+                stroke="#256395"
+                strokeDasharray="4 16"
+              />
+            </g>
+          )}
+        </g>
+      </svg>
+    );
   return (
     <svg aria-hidden="true" className="artwork" viewBox="0 0 460 400">
       <g stroke="#243c3e" strokeWidth="4" strokeLinecap="round" fill="none">

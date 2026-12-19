@@ -116,11 +116,13 @@ test("guided practice, keyboard, daily puzzle and preferences", async ({
   await button(p, "Daily puzzle").click();
   await expect(p.getByText(/Win in one move/)).toBeVisible();
   await p.keyboard.press("Escape");
+  await button(p, "Settings").click();
   await button(p, "Dark mode").click();
   await button(p, "Sound").click();
   await p.getByLabel("Language").selectOption("es");
   await p.reload();
   await expect(button(p, "Jugar")).toBeVisible();
+  await button(p, "Ajustes").click();
   await expect(button(p, "Sonido")).toHaveAttribute("aria-pressed", "false");
   await expect(p.locator("html")).toHaveAttribute("lang", "es");
   expect(errors).toEqual([]);
@@ -480,10 +482,72 @@ test("library rules preview on hover and keyboard focus without launching", asyn
   await expect(tip).toContainText("Last survivor wins");
   await p.keyboard.press("Tab");
   await expect(tip).toHaveCount(0);
+  await button(p, "Settings").click();
   await p.getByLabel("Language").selectOption("es");
+  await p.keyboard.press("Escape");
   await game.hover();
   await expect(tip).toContainText("Alinea exactamente cinco");
   await game.click();
   await expect(tip).toHaveCount(0);
   await expect(game).toHaveAttribute("aria-pressed", "true");
+});
+
+test("raised controls press, rebound and respect reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(url);
+  await button(page, "Settings").click();
+  await button(page, "Tiles").click();
+  await page.keyboard.press("Escape");
+  const choice = button(page, "Pass & play");
+  await choice.hover({ position: { x: 45, y: 1 } });
+  await page.mouse.down();
+  await expect(choice).toHaveCSS("translate", "0px 5px");
+  await page.mouse.up();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await expect(choice).toHaveCSS("translate", "0px");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const start = button(page, "Start game");
+  await start.hover();
+  await page.mouse.down();
+  await expect(start).toHaveCSS("translate", "none");
+  await page.mouse.up();
+  await cell(page, 0).press("Enter");
+  await expect(cell(page, 0)).toHaveAttribute("data-tile", "X");
+  await expect(cell(page, 0)).toHaveCSS("translate", "none");
+});
+
+test("theme persists independently of dark mode and preserves a live board", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(url);
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-design", "paper");
+  await button(page, "Pass & play").click();
+  await button(page, "Start game").click();
+  await cell(page, 0).click();
+  await button(page, "Settings").click();
+  await expect(button(page, "Paper")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Tiles").click();
+  await button(page, "Dark mode").click();
+  await page.reload();
+  await expect(root).toHaveAttribute("data-design", "tiles");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(cell(page, 0)).toHaveCSS(
+    "background-color",
+    "rgb(255, 101, 127)",
+  );
+  await button(page, "Settings").click();
+  await button(page, "Paper").click();
+  await page.keyboard.press("Escape");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(cell(page, 0)).not.toHaveCSS(
+    "background-color",
+    "rgb(255, 101, 127)",
+  );
+  await cell(page, 1).click();
+  await expect(cell(page, 1)).toHaveAttribute("data-tile", "O");
 });

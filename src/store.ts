@@ -1,10 +1,12 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
+import { styles } from "./design";
 import { type Mode, type Move, modes } from "./engine";
 import { type Match, reconstruct, type Stats } from "./match";
 
 import { withEnding } from "./review";
 
 const choices: Record<string, readonly string[]> = {
+  design: styles,
   lang: ["en", "fr", "es"],
   mode: modes,
   kind: ["ai", "local", "online"],

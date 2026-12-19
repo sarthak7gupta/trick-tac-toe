@@ -520,7 +520,11 @@ export function Library({
                   onBlur={dismiss}
                   onClick={() => launchFromLibrary(launch)}
                 >
-                  <span style={{ backgroundColor: tint(id) }}>
+                  <span
+                    style={{
+                      backgroundColor: `color-mix(in srgb, ${tint(id)} var(--art-tint, 100%), var(--card))`,
+                    }}
+                  >
                     <Artwork mode={id} />
                   </span>
                   <strong>{title}</strong>

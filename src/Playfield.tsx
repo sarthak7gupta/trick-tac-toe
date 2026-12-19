@@ -2,11 +2,13 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  useContext,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
 import { CubeView } from "./CubeView";
+import { Design } from "./design";
 import { legal, type Move, type Size, type State } from "./engine";
 import "./playfield.css";
 import { variant } from "./registry";
@@ -102,6 +104,7 @@ const copy = {
 const sizes: Size[] = ["S", "M", "L"];
 
 function Mark({ value, size }: { value: string; size?: Size }) {
+  const tiles = useContext(Design) === "tiles";
   return (
     <svg
       className="pf-mark"
@@ -113,10 +116,14 @@ function Mark({ value, size }: { value: string; size?: Size }) {
       <path
         d={
           value === "X"
-            ? "M17 16Q47 40 82 83 M81 14C64 33 40 59 16 82"
+            ? tiles
+              ? "M20 16L80 84M80 16L20 84"
+              : "M17 16Q47 40 82 83 M81 14C64 33 40 59 16 82"
             : value === "S"
               ? "M76 23C58 5 21 14 24 34S79 43 76 67C73 91 36 92 19 75"
-              : "M59 13C30 6 10 30 13 58C16 86 48 95 71 80C95 64 91 20 57 13"
+              : tiles
+                ? "M50 14a36 36 0 1 0 0 72a36 36 0 1 0 0-72Z"
+                : "M59 13C30 6 10 30 13 58C16 86 48 95 71 80C95 64 91 20 57 13"
         }
       />
     </svg>
@@ -340,6 +347,9 @@ function Board({ state, disabled, onMove, lang, hint }: Props) {
         key={pos}
         className="pf-cell"
         data-pos={pos}
+        data-tile={
+          number ? (number % 2 ? "X" : "O") : value === "S" ? "X" : value
+        }
         data-aligned={
           (cube &&
             !winner &&
