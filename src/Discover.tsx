@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Shuffle,
   Sparkles,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -96,6 +97,7 @@ function TowerArt() {
   );
 }
 export function Discover({
+  spin,
   c,
   games,
   quick,
@@ -104,6 +106,7 @@ export function Discover({
 }: {
   c: Copy;
   games: Listing[];
+  spin: () => void;
   quick: ReactNode;
   recent: string[];
   browse: (mood?: MoodId) => void;
@@ -201,9 +204,15 @@ export function Discover({
             "Votre prochaine partie",
           )}
         </h2>
-        <button className="plain" onClick={() => browse()}>
-          {c.t("home")} · {games.length} <ArrowDown />
-        </button>
+        <div className="spot-buttons">
+          <button className="plain" onClick={spin}>
+            <Shuffle />
+            {l("Spin the wheel", "Gira la ruleta", "Tourner la roue")}
+          </button>
+          <button className="plain" onClick={() => browse()}>
+            {c.t("home")} · {games.length} <ArrowDown />
+          </button>
+        </div>
       </div>
       {groups.map((key, n) => {
         const collection = moods[key];

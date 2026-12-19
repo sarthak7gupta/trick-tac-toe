@@ -1,0 +1,72 @@
+.wheel-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  margin: 18px 0;
+  min-width: 0;
+}
+.wheel-filters select {
+  background: var(--paper);
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  flex: auto;
+  max-width: 100%;
+  font-size: 14px;
+}
+.wheel-filters label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+.wheel {
+  position: relative;
+  width: min(100%, 36svh, 300px);
+  margin: 20px auto 0;
+}
+.wheel > svg:first-child {
+  width: 100%;
+  display: block;
+}
+.wheel .artwork {
+  animation: none;
+  height: 100%;
+}
+.wheel::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  translate: -50% 0;
+  top: -6px;
+  border: 12px solid transparent;
+  border-top: 24px solid var(--ink);
+}
+.wheel .hub {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 11%;
+  height: 11%;
+}
+.wheel-result {
+  text-align: center;
+}
+.wheel-result h3 {
+  margin: 10px 0 0;
+}
+.wheel-result p {
+  font-size: 14px;
+}
+dialog:has(.wheel-filters) {
+  padding-bottom: 30px;
+}
+@media (max-width: 480px) {
+  dialog:has(.wheel-filters) .primary {
+    font-size: 16px;
+    padding: 10px;
+  }
+}

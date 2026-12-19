@@ -16,6 +16,7 @@ import { type Mode, modes } from "./engine";
 import { localRules } from "./localRules";
 import { blank } from "./match";
 import { read, useSaved, write } from "./store";
+import { Wheel } from "./Wheel";
 import "./library.css";
 
 export const extras: Record<keyof typeof localRules, string[]> = {
@@ -461,14 +462,24 @@ export function Library({
   });
   if (filter === "recent")
     results.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
-  function surprise() {
-    const other = results.filter((game) => game.id !== mode);
-    const pool = other.length ? other : results;
-    launchFromLibrary(pool[Math.floor(Math.random() * pool.length)].launch);
-  }
+  const [wheel, setWheel] = useState<"all" | "filtered">();
   return (
     <>
+      {wheel && (
+        <Wheel
+          c={c}
+          recent={recent}
+          games={wheel === "all" ? games : results}
+          close={() => setWheel(undefined)}
+          launch={(entry) => {
+            setWheel(undefined);
+            if (wheel === "filtered") launchFromLibrary(entry.launch);
+            else entry.launch();
+          }}
+        />
+      )}
       <Discover
+        spin={() => setWheel("all")}
         quick={quick}
         c={c}
         games={games}
@@ -494,7 +505,7 @@ export function Library({
           <button
             className="plain surprise"
             disabled={!results.length}
-            onClick={surprise}
+            onClick={() => setWheel("filtered")}
           >
             <Shuffle />
             {label("surprise")}

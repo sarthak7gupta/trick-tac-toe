@@ -15,3 +15,16 @@ test("illustrations animate only while previewed and honor reduced motion", asyn
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(piece).toHaveCSS("animation-name", "none");
 });
+test("a wheel with a single filtered game offers exactly that game", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(url);
+  await page.getByRole("searchbox").fill("Multiverse");
+  await page.getByRole("button", { name: "Surprise me", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Spin", exact: true }).click();
+  await expect(dialog.locator(".wheel-result")).toContainText("Multiverse");
+  await dialog.getByRole("button", { name: "Start game", exact: true }).click();
+  await expect(page.locator(".arcade-room h1")).toHaveText("Multiverse");
+});
