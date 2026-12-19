@@ -47,3 +47,26 @@ test("finished games offer related boards without losing the rematch", async ({
   await expect(page.locator(".pf-stamp")).toHaveCount(0);
   await expect(page.locator(".table")).toContainText("Vanish");
 });
+test("Tower restores the floor, marks and selected level after reloading", async ({
+  page,
+}) => {
+  await page.goto(url);
+  const launch = page.locator(".spot-buttons .primary");
+  await launch.click();
+  await page.locator(".tw select").selectOption("hard");
+  await page.locator(".tw-grid button:enabled").first().click();
+  await expect(page.locator('.tw-grid [data-mark="O"]')).toHaveCount(1);
+  const marks = () =>
+    page
+      .locator(".tw-grid button")
+      .evaluateAll((cells) =>
+        cells.map((cell) => cell.getAttribute("data-mark")),
+      );
+  const before = await marks();
+  await page.reload();
+  await launch.click();
+  await page.locator(".tw-go").click();
+  await expect(page.locator(".tw select")).toHaveValue("hard");
+  await expect(page.locator(".tw-path")).toContainText("Floor 1/20");
+  expect(await marks()).toEqual(before);
+});
