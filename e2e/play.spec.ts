@@ -11,7 +11,10 @@ test("local series survives reload and records replays", async ({
   await p.goto(url);
   await button(p, "Set up").click();
   await button(p, "Pass & play").click();
-  await p.getByLabel("Best of three").check();
+  const series = p.getByLabel("Best of three");
+  await expect(series).toHaveCSS("width", "34px");
+  await expect(series).toHaveCSS("padding", "2px");
+  await series.check();
   await button(p, "Start game").click();
   for (const pos of [0, 3, 1, 4, 2]) await cell(p, pos).click();
   await expect(button(p, "Next round")).toBeVisible();

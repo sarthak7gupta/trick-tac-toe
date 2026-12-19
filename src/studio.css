@@ -376,7 +376,7 @@ form .full {
   margin: 14px 0;
 }
 .name,
-dialog input:not([type="range"]),
+dialog input:not([type="range"], [type="checkbox"]),
 .actions input,
 .notice input {
   flex: 1;
