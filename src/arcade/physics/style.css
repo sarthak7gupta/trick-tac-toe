@@ -1,0 +1,171 @@
+.kinetic {
+  overflow-x: clip;
+  width: min(100%, 430px);
+  margin: 12px auto;
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  container-type: inline-size;
+}
+.kin-status,
+.kin-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kin-status strong {
+  font: 600 1.35rem var(--display);
+}
+.kin-controls {
+  justify-content: center;
+}
+.kinetic button {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 12px;
+  background: var(--card);
+  box-shadow: 0 3px var(--shadow);
+}
+.kinetic button[aria-pressed="true"],
+.kinetic .kin-action {
+  background: var(--accent);
+  color: #203437;
+}
+.kinetic button:hover:enabled {
+  border-color: var(--o);
+}
+.kin-surface {
+  background: var(--wash);
+  border: 3px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 5px var(--shadow);
+  overflow: hidden;
+}
+.kin-grid {
+  position: relative;
+  aspect-ratio: 1;
+  transition: transform 0.45s cubic-bezier(0.25, 1.55, 0.6, 1);
+  background: var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+}
+.kin-grid .kin-cell {
+  background: var(--card);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  opacity: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.kin-grid button.kin-cell:hover:enabled,
+.kin-grid .kin-target {
+  background: var(--wash);
+}
+.kin-cell:focus-visible {
+  outline-offset: -6px;
+}
+.kin-mark {
+  display: grid;
+  place-items: center;
+  font: 650 19cqi / 1 var(--display);
+  position: absolute;
+  width: 33.333%;
+  height: 33.333%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transition: transform 0.36s cubic-bezier(0.45, 0, 0.85, 1.2);
+}
+.kin-mark small {
+  position: absolute;
+  bottom: 7%;
+  right: 9%;
+  font: 600 5cqi var(--display);
+}
+.kin-swing {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 26px 0;
+  overflow: hidden;
+}
+.kin-swing::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  border-left: 2px dashed var(--line);
+  pointer-events: none;
+  opacity: 0.45;
+}
+.kin-swing button {
+  transition: none;
+  display: flex;
+  position: relative;
+  justify-self: center;
+  justify-content: space-evenly;
+  width: 60%;
+  padding: 4px;
+  touch-action: manipulation;
+}
+.kin-swing span {
+  width: 32%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font: 600 11cqi var(--display);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.kin-swing span[data-hit="true"] {
+  background: var(--accent);
+  color: #203437;
+}
+.kinetic svg.kin-table {
+  display: block;
+  width: 100%;
+  max-height: 56svh;
+  touch-action: none;
+  user-select: none;
+}
+.kin-dials {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 0.9rem;
+  gap: 8px;
+}
+.kin-dials input {
+  display: block;
+  width: 100%;
+  accent-color: var(--o);
+  margin: 0;
+  height: 32px;
+}
+@keyframes kin-rattle {
+  25% {
+    translate: -6px 2px;
+    rotate: -2deg;
+  }
+  75% {
+    translate: 6px -2px;
+    rotate: 2deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kin-grid,
+  .kin-mark {
+    transition: none;
+    animation: none;
+  }
+}
