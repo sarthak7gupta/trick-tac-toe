@@ -186,6 +186,9 @@ button svg.lucide,
 .daily:hover,
 .primary:hover {
   background: #ffda82;
+}
+.daily:hover,
+.primary:hover:not(dialog *) {
   transform: translateY(-2px);
 }
 .language {
